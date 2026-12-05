@@ -1,6 +1,15 @@
 {
-  "originHash" : "ed36a6a0bac553a94d5720c4dfc6fa5a25886ee5e64f2856a6d6041dc10e2bee",
+  "originHash" : "ae0ad29575902830316107d7bca790bfda4c9ad8cdc7797ba05480e0677e13b1",
   "pins" : [
+    {
+      "identity" : "anydoc-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ngutech21/anydoc-swift.git",
+      "state" : {
+        "revision" : "8ff4d546dbcdcab7bf1343bbeff50ecb892c7374",
+        "version" : "0.2.3"
+      }
+    },
     {
       "identity" : "fuzi",
       "kind" : "remoteSourceControl",

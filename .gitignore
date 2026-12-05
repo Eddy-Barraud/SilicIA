@@ -5,13 +5,11 @@ xcuserdata/
 # Derived data and build artifacts
 DerivedData/
 build/
+.build
 
 # SwiftPM
 .swiftpm/
 .build/
-
-# Claude's local configuration files
-.claude/
 
 # macOS
 .DS_Store
