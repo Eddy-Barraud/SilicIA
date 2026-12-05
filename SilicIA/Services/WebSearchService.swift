@@ -348,8 +348,10 @@ class WebSearchService: ObservableObject {
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
 
+        let ddgActive = useDuckDuckGo && maxDuckDuckGoResultsPerQuery >= 0
+        let wikiActive = useWikipedia && maxWikipediaResultsPerQuery > 0
         guard !normalizedQueries.isEmpty,
-              (maxDuckDuckGoResultsPerQuery > 0 || maxWikipediaResultsPerQuery > 0),
+              (ddgActive || wikiActive),
               mergedLimit > 0 else {
             debugLog("multi-query search skipped: invalid input")
             return []
@@ -438,11 +440,13 @@ class WebSearchService: ObservableObject {
         defer { isSearching = false }
 
         // Distribute limits per query so total results respect requested caps
-        let webLimitPerQuery = max(1, maxDuckDuckGoResults / max(1, cleanWeb.count))
+        let isFastWebExcerptsOnly = useDuckDuckGo && maxDuckDuckGoResults == 0
+        let effectiveDDGTotal = isFastWebExcerptsOnly ? AppSettings.fastDuckDuckGoExcerptLimit : maxDuckDuckGoResults
+        let webLimitPerQuery = max(1, effectiveDDGTotal / max(1, cleanWeb.count))
         let wikiLimitPerQuery = max(1, maxWikipediaResults / max(1, cleanWiki.count))
 
         debugLog(
-            "multi-source search start: webQueries=\(cleanWeb), wikiQueries=\(cleanWiki), webLimitPerQuery=\(webLimitPerQuery), wikiLimitPerQuery=\(wikiLimitPerQuery), mergedLimit=\(mergedLimit), language=\(language.rawValue), wikiSource=\(wikipediaSource.rawValue)"
+            "multi-source search start: webQueries=\(cleanWeb), wikiQueries=\(cleanWiki), webLimitPerQuery=\(webLimitPerQuery), fastExcerptsOnly=\(isFastWebExcerptsOnly), wikiLimitPerQuery=\(wikiLimitPerQuery), mergedLimit=\(mergedLimit), language=\(language.rawValue), wikiSource=\(wikipediaSource.rawValue)"
         )
 
         var perQueryResults: [[SearchResult]] = []
@@ -456,7 +460,8 @@ class WebSearchService: ObservableObject {
                             query: query,
                             maxResults: webLimitPerQuery,
                             userQuery: userQuery,
-                            language: language
+                            language: language,
+                            excerptsOnly: isFastWebExcerptsOnly
                         )
                         return (query, false, .success(res))
                     } catch {
@@ -516,14 +521,18 @@ class WebSearchService: ObservableObject {
         guard !query.isEmpty else { return [] }
         guard useDuckDuckGo || useWikipedia else { return [] }
 
+        let isFastWebExcerptsOnly = useDuckDuckGo && maxDuckDuckGoResults == 0
+        let effectiveDDGLimit = isFastWebExcerptsOnly ? AppSettings.fastDuckDuckGoExcerptLimit : maxDuckDuckGoResults
+
         async let duckDuckGoOutcome: ([SearchResult], Error?) = {
             guard useDuckDuckGo else { return ([], nil) }
             do {
                 let results = try await executeDuckDuckGoSearch(
                     query: query,
-                    maxResults: maxDuckDuckGoResults,
+                    maxResults: effectiveDDGLimit,
                     userQuery: query,
-                    language: language
+                    language: language,
+                    excerptsOnly: isFastWebExcerptsOnly
                 )
                 return (results, nil)
             } catch {
@@ -557,9 +566,10 @@ class WebSearchService: ObservableObject {
             debugLog("Wikipedia search failed for query=\(query): \(wikipediaError.localizedDescription)")
         }
 
+        let totalMergedLimit = (useDuckDuckGo ? effectiveDDGLimit : 0) + (useWikipedia ? maxWikipediaResults : 0)
         let mergedProviders = mergeInterleavedDeduplicatedResults(
             [duckDuckGoResults, wikipediaResults],
-            mergedLimit: maxDuckDuckGoResults + maxWikipediaResults
+            mergedLimit: totalMergedLimit
         )
 
         if mergedProviders.isEmpty {
@@ -583,7 +593,8 @@ class WebSearchService: ObservableObject {
         maxResults: Int,
         userQuery: String? = nil,
         language: ModelLanguage = .english,
-        evaluateSnippetRelevance: Bool = true
+        evaluateSnippetRelevance: Bool = true,
+        excerptsOnly: Bool = false
     ) async throws -> [SearchResult] {
         let encodedQuery = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? query
         let urlString = "https://html.duckduckgo.com/html/?q=\(encodedQuery)"
@@ -608,6 +619,37 @@ class WebSearchService: ObservableObject {
         }
 
         let parsed = try parseDuckDuckGoHTMLResults(from: data)
+
+        if excerptsOnly {
+            let withExcerpts = parsed.filter { result in
+                let trimmed = result.snippet.trimmingCharacters(in: .whitespacesAndNewlines)
+                return !trimmed.isEmpty
+                    && trimmed.caseInsensitiveCompare("No description available") != .orderedSame
+            }
+            let capped = Array(withExcerpts.prefix(maxResults))
+            let mapped = capped.map { result in
+                let sim: Double? = evaluateSnippetRelevance
+                    ? Self.snippetSimilarity(
+                        query: query,
+                        userQuery: userQuery,
+                        snippet: result.snippet,
+                        language: language
+                    )
+                    : nil
+                return SearchResult(
+                    id: result.id,
+                    title: result.title,
+                    url: result.url,
+                    snippet: result.snippet,
+                    retrievedContent: result.snippet,
+                    snippetSimilarity: sim,
+                    isBelowRelevanceThreshold: false
+                )
+            }
+            debugLog("DDG fast mode (excerpts only): returning \(mapped.count) excerpt(s) without webpage downloads")
+            return mapped
+        }
+
         let capped = Array(parsed.prefix(maxResults))
         guard evaluateSnippetRelevance else {
             return capped
@@ -643,13 +685,15 @@ class WebSearchService: ObservableObject {
         query: String,
         limit: Int = defaultDuckDuckGoLimit,
         userQuery: String? = nil,
-        language: ModelLanguage = .english
+        language: ModelLanguage = .english,
+        excerptsOnly: Bool = false
     ) async throws -> [SearchResult] {
         try await executeDuckDuckGoSearch(
             query: query,
             maxResults: limit,
             userQuery: userQuery,
-            language: language
+            language: language,
+            excerptsOnly: excerptsOnly
         )
     }
 

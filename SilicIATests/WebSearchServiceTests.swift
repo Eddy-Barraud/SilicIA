@@ -246,4 +246,120 @@ final class WebSearchServiceTests: XCTestCase {
             XCTAssertLessThan(totalElapsed, 4.5)
         }
     }
+
+    @MainActor
+    func testFastInternetSearchExcerptsOnlyMode() async throws {
+        let html = """
+        <html><body>
+        <div class="result">
+            <a class="result__a" href="http://127.0.0.1:1/swift-concurrency">Swift Concurrency Guide</a>
+            <a class="result__snippet">Swift structured concurrency uses async and await with actors to prevent data races cleanly.</a>
+        </div>
+        <div class="result">
+            <a class="result__a" href="http://127.0.0.1:1/swift-actors">Understanding Swift Actors</a>
+            <a class="result__snippet">Actors protect mutable state in concurrent Swift programs by serializing access.</a>
+        </div>
+        <div class="result">
+            <a class="result__a" href="http://127.0.0.1:1/no-snippet">Empty Snippet Result</a>
+            <a class="result__snippet"></a>
+        </div>
+        </body></html>
+        """
+
+        final class MockDDGURLProtocol: URLProtocol, @unchecked Sendable {
+            nonisolated(unsafe) static var stubHTML: String = ""
+            override class func canInit(with request: URLRequest) -> Bool { true }
+            override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+            override func startLoading() {
+                let data = Self.stubHTML.data(using: .utf8)!
+                let response = HTTPURLResponse(
+                    url: request.url!,
+                    statusCode: 200,
+                    httpVersion: nil,
+                    headerFields: ["Content-Type": "text/html; charset=utf-8"]
+                )!
+                client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+                client?.urlProtocol(self, didLoad: data)
+                client?.urlProtocolDidFinishLoading(self)
+            }
+            override func stopLoading() {}
+        }
+
+        MockDDGURLProtocol.stubHTML = html
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [MockDDGURLProtocol.self]
+        let mockSession = URLSession(configuration: config)
+        let service = WebSearchService(session: mockSession)
+
+        // Single-query fast mode (maxDuckDuckGoResults == 0)
+        let singleResults = try await service.search(
+            query: "Swift concurrency actors",
+            maxDuckDuckGoResults: 0,
+            maxWikipediaResults: 0,
+            language: .english,
+            useDuckDuckGo: true,
+            useWikipedia: false
+        )
+        XCTAssertEqual(singleResults.count, 2, "Only results with non-empty DuckDuckGo excerpts should be returned")
+        for result in singleResults {
+            XCTAssertEqual(result.retrievedContent, result.snippet)
+            XCTAssertFalse(result.isBelowRelevanceThreshold)
+        }
+
+        // Multi-source fast mode (webQueries with maxDuckDuckGoResults == 0)
+        let multiResults = try await service.search(
+            webQueries: ["Swift concurrency actors"],
+            wikiQueries: [],
+            maxDuckDuckGoResults: 0,
+            maxWikipediaResults: 0,
+            mergedLimit: AppSettings.fastDuckDuckGoExcerptLimit,
+            language: .english,
+            useDuckDuckGo: true,
+            useWikipedia: false,
+            userQuery: "Swift concurrency actors"
+        )
+        XCTAssertEqual(multiResults.count, 2)
+        for result in multiResults {
+            XCTAssertEqual(result.retrievedContent, result.snippet)
+            XCTAssertFalse(result.isBelowRelevanceThreshold)
+        }
+
+        // AIService keeps all excerpt sources without scraping unreachable 127.0.0.1:1 URLs
+        let aiService = AIService()
+        var validSources: [SearchResult] = []
+        var scores: [String: Double] = [:]
+        _ = await aiService.summarize(
+            query: "Swift concurrency actors",
+            results: singleResults,
+            maxScrapingResults: 0,
+            maxScrapingChars: 2000,
+            language: .english,
+            maxDuckDuckGoResults: 0,
+            maxWikipediaResults: 0,
+            useDuckDuckGo: true,
+            useWikipedia: false,
+            generateAnswer: false,
+            onMatchingScores: { scores = $0 },
+            onValidSourcesUpdated: { validSources = $0 }
+        )
+        XCTAssertEqual(validSources.count, 2)
+        XCTAssertFalse(scores.isEmpty)
+
+        // SourceFunnel returns excerpt passages without scraping unreachable URLs
+        let funnel = SourceFunnel(
+            webSearchService: service,
+            webScraper: WebScrapingService(),
+            ragContextService: RAGContextService(),
+            userQuery: "Swift concurrency actors",
+            language: .english,
+            maxDuckDuckGoResults: 0,
+            maxWikipediaResults: 0,
+            useDuckDuckGo: true,
+            useWikipedia: false,
+            responseTokens: 400,
+            contextUtilizationFactor: nil
+        )
+        let funnelOutput = try await funnel.run(webQueries: ["Swift concurrency actors"], wikiQueries: [])
+        XCTAssertTrue(funnelOutput.contains("Swift structured concurrency") || funnelOutput.contains("Actors protect mutable state"))
+    }
 }

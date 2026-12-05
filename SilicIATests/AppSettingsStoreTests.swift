@@ -50,33 +50,55 @@ final class AppSettingsStoreTests: XCTestCase {
             AppSettingsStore.shared.settings.language == .french ? .english : .french
         XCTAssertTrue(fired.value, "Mutating settings should notify observation trackers")
 
-        // Automatic persistence and in-memory bounds clamping
+        // Automatic persistence and in-memory bounds clamping (including 0 = fast excerpts-only mode)
         AppSettingsStore.shared.settings.temperature = 0.77
-        AppSettingsStore.shared.settings.maxDuckDuckGoResults = 2
+        AppSettingsStore.shared.settings.maxDuckDuckGoResults = 0
         AppSettingsStore.shared.settings.save()
 
         let reloaded = AppSettings.load()
         XCTAssertEqual(reloaded.temperature, 0.77, accuracy: 0.0001)
-        XCTAssertEqual(reloaded.maxDuckDuckGoResults, 2)
+        XCTAssertEqual(reloaded.maxDuckDuckGoResults, 0)
+        XCTAssertTrue(reloaded.isFastInternetSearchEnabled)
 
-        // Context source mutual exclusion & legacy decoding
+        // Multi-source selection: Wiki and Web can be active simultaneously; Offline disables both
         var settings = AppSettings()
-        settings.contextSourceKind = .web
+        XCTAssertTrue(settings.useWikipedia)
+        XCTAssertFalse(settings.useDuckDuckGo)
+        XCTAssertFalse(settings.isOffline)
+
+        settings.toggleSource(.web)
+        XCTAssertTrue(settings.useDuckDuckGo)
+        XCTAssertTrue(settings.useWikipedia)
+        XCTAssertTrue(settings.isSourceActive(.web))
+        XCTAssertTrue(settings.isSourceActive(.wiki))
+        XCTAssertFalse(settings.isSourceActive(.offline))
+
+        settings.maxDuckDuckGoResults = 0
+        settings.maxWikipediaResults = 3
+        XCTAssertEqual(settings.effectiveMaxSearchResults, AppSettings.fastDuckDuckGoExcerptLimit + 3)
+
+        settings.toggleSource(.offline)
+        XCTAssertFalse(settings.useDuckDuckGo)
+        XCTAssertFalse(settings.useWikipedia)
+        XCTAssertTrue(settings.isOffline)
+        XCTAssertTrue(settings.isSourceActive(.offline))
+        XCTAssertEqual(settings.effectiveMaxSearchResults, 0)
+
+        // Toggling off the last active source returns to Offline
+        settings.toggleSource(.web)
         XCTAssertTrue(settings.useDuckDuckGo)
         XCTAssertFalse(settings.useWikipedia)
+        XCTAssertEqual(settings.effectiveMaxSearchResults, AppSettings.fastDuckDuckGoExcerptLimit)
+        settings.toggleSource(.web)
+        XCTAssertTrue(settings.isOffline)
 
-        settings.contextSourceKind = .wiki
-        XCTAssertFalse(settings.useDuckDuckGo)
-        XCTAssertTrue(settings.useWikipedia)
-
-        settings.contextSourceKind = .offline
-        XCTAssertFalse(settings.useDuckDuckGo)
-        XCTAssertFalse(settings.useWikipedia)
-
-        let legacyJSON = #"{"useDuckDuckGo": true, "useWikipedia": true}"#.data(using: .utf8)!
-        let decoded = try JSONDecoder().decode(AppSettings.self, from: legacyJSON)
+        // Decoding settings with both sources enabled preserves both
+        let dualJSON = #"{"useDuckDuckGo": true, "useWikipedia": true, "maxDuckDuckGoResults": 0}"#.data(using: .utf8)!
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: dualJSON)
         XCTAssertTrue(decoded.useDuckDuckGo)
-        XCTAssertFalse(decoded.useWikipedia)
+        XCTAssertTrue(decoded.useWikipedia)
+        XCTAssertEqual(decoded.maxDuckDuckGoResults, 0)
+        XCTAssertTrue(decoded.isFastInternetSearchEnabled)
     }
 
     func testSearchRegistersConversationInHistoricDataAndDefaults() throws {

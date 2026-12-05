@@ -1137,7 +1137,8 @@ struct SearchView: View {
         let requestID = UUID()
         activeSearchRequestID = requestID
 
-        let resultsCount = settings.maxSearchResults
+        let isFastWeb = settings.useDuckDuckGo && settings.isFastInternetSearchEnabled
+        let resultsCount = settings.effectiveMaxSearchResults
         let scrapingChars = maxScrapingChars ?? defaultScrapingCharactersFromContextTokens
 
         // Clear previous results and state before starting new search
@@ -1186,9 +1187,16 @@ struct SearchView: View {
                     // concurrently while DuckDuckGo and Wikipedia network requests are in flight.
                     DynamicSessionCoordinator.shared.reprewarmActiveSession()
 
-                    let ddgLimit = isConcise ? min(6, settings.maxDuckDuckGoResults) : (settings.maxDuckDuckGoResults + Self.aiSummaryOverfetchResults)
+                    let ddgLimit: Int
+                    if isFastWeb {
+                        ddgLimit = 0 // Signals fast excerpts-only mode to WebSearchService
+                    } else {
+                        ddgLimit = isConcise ? min(6, settings.maxDuckDuckGoResults) : (settings.maxDuckDuckGoResults + Self.aiSummaryOverfetchResults)
+                    }
                     let wikiLimit = isConcise ? min(2, settings.maxWikipediaResults) : settings.maxWikipediaResults
-                    let mergedLimit = isConcise ? min(8, resultsCount + 2) : (resultsCount + Self.aiSummaryOverfetchResults)
+                    let mergedLimit = isConcise
+                        ? max(resultsCount, min(8, resultsCount + 2))
+                        : (resultsCount + (isFastWeb ? 0 : Self.aiSummaryOverfetchResults))
 
                     fetchedResults = try await searchService.search(
                         webQueries: generated.webQueries,
@@ -1205,7 +1213,7 @@ struct SearchView: View {
                 } else {
                     fetchedResults = try await searchService.search(
                         query: trimmedQuery,
-                        maxDuckDuckGoResults: settings.maxDuckDuckGoResults + Self.aiSummaryOverfetchResults,
+                        maxDuckDuckGoResults: isFastWeb ? 0 : (settings.maxDuckDuckGoResults + Self.aiSummaryOverfetchResults),
                         maxWikipediaResults: settings.maxWikipediaResults,
                         language: settings.language,
                         useDuckDuckGo: settings.useDuckDuckGo,
@@ -1229,7 +1237,8 @@ struct SearchView: View {
                     }
                     searchService.isSearching = false
                     let isConcise = TokenBudgeting.outputProfile(forResponseTokens: settings.maxResponseTokens).kind == .concise
-                    let targetScrapeResults = isConcise ? (settings.useWikipedia ? 2 : 3) : resultsCount
+                    let ddgScrapeCap = settings.useDuckDuckGo ? settings.maxDuckDuckGoResults : 0
+                    let targetScrapeResults = isConcise ? min(ddgScrapeCap, settings.useWikipedia ? 2 : 3) : ddgScrapeCap
                     let targetScrapeChars = isConcise ? min(scrapingChars, 2_500) : scrapingChars
                     await generateSummary(
                         maxScrapingResults: targetScrapeResults,
@@ -1298,7 +1307,8 @@ struct SearchView: View {
         summaryElapsedSeconds = nil
         let isModelAvailable = FoundationModelAvailability.check().isAvailable
         let isConcise = TokenBudgeting.outputProfile(forResponseTokens: settings.maxResponseTokens).kind == .concise
-        let defaultScrapeResults = isConcise ? (settings.useWikipedia ? 2 : 3) : settings.maxSearchResults
+        let ddgScrapeCap = settings.useDuckDuckGo ? settings.maxDuckDuckGoResults : 0
+        let defaultScrapeResults = isConcise ? min(ddgScrapeCap, settings.useWikipedia ? 2 : 3) : ddgScrapeCap
         let defaultScrapeChars = isConcise ? min(defaultScrapingCharactersFromContextTokens, 2_500) : defaultScrapingCharactersFromContextTokens
         _ = await aiService.summarize(
             query: searchQuery,
@@ -1339,7 +1349,7 @@ struct SearchView: View {
             },
             onValidSourcesUpdated: { validSources in
                 Task { @MainActor in
-                    searchResults = Array(validSources.prefix(settings.maxSearchResults))
+                    searchResults = Array(validSources.prefix(settings.effectiveMaxSearchResults))
                 }
             }
         )

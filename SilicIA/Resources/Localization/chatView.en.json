@@ -25,6 +25,7 @@
   "chat.settings.contextCapped": "Context is automatically capped by the current response-token limit.",
   "chat.settings.searchSources": "Search sources",
   "chat.settings.maxDDG": "Max results (DDG)",
+  "chat.settings.ddgFastMode": "Fast mode: excerpts only",
   "chat.settings.maxWiki": "Max results (Wikipedia)",
   "chat.settings.wikiSource": "Wikipedia source",
   "chat.settings.wikiSource.online": "Online",

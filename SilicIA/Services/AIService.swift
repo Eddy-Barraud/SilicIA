@@ -235,12 +235,17 @@ class AIService: ObservableObject {
             return result.url
         }
         let scrapeStart = Date()
-        let scrapedContent = await webScraper.scrapeMultiplePages(
-            urls: urlsToScrape,
-            limit: effectiveScrapingResults,
-            maxCharacters: effectiveScrapingChars,
-            timeoutSeconds: scrapeTimeout
-        )
+        let scrapedContent: [String: String]
+        if urlsToScrape.isEmpty || effectiveScrapingResults <= 0 {
+            scrapedContent = [:]
+        } else {
+            scrapedContent = await webScraper.scrapeMultiplePages(
+                urls: urlsToScrape,
+                limit: effectiveScrapingResults,
+                maxCharacters: effectiveScrapingChars,
+                timeoutSeconds: scrapeTimeout
+            )
+        }
         let ragScrapeDuration = Date().timeIntervalSince(scrapeStart)
 
         #if DEBUG

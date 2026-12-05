@@ -80,6 +80,22 @@ final class ViewRenderingTests: XCTestCase {
         assertRenders(SharedTopBarView(onNew: {}, onHistory: {}, onSettings: {}))
         assertRenders(SourceToggleButtons())
         assertRenders(ModelAvailabilityNotice(reason: .notEnabled, language: .english))
+
+        let originalSettings = AppSettingsStore.shared.settings
+        defer { AppSettingsStore.shared.settings = originalSettings }
+
+        // Offline state
+        AppSettingsStore.shared.settings.useDuckDuckGo = false
+        AppSettingsStore.shared.settings.useWikipedia = false
+        assertRenders(SharedSettingsView(isPresented: .constant(true)))
+        assertRenders(SourceToggleButtons())
+
+        // Both Wiki and Web active + fast mode (0 webpages)
+        AppSettingsStore.shared.settings.useDuckDuckGo = true
+        AppSettingsStore.shared.settings.useWikipedia = true
+        AppSettingsStore.shared.settings.maxDuckDuckGoResults = 0
+        assertRenders(SharedSettingsView(isPresented: .constant(true)))
+        assertRenders(SourceToggleButtons())
     }
 
     func testStreamingAndLocalizedViewsRender() throws {

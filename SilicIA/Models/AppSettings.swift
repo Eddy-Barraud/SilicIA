@@ -46,7 +46,8 @@ nonisolated enum WikipediaSource: String, CaseIterable, Codable, Sendable {
     case wikiFast = "wiki_fast"
 }
 
-/// Mutually exclusive source of context for searches and chat.
+/// Context source options for searches and chat (`Offline`, `Wiki`, `Web`).
+/// `Wiki` and `Web` can be enabled independently or simultaneously; `Offline` disables both.
 nonisolated enum ContextSourceKind: String, CaseIterable, Identifiable, Codable, Sendable {
     case offline = "Offline"
     case wiki = "Wiki"
@@ -111,42 +112,43 @@ struct AppSettings: Codable, Equatable {
         get { isReaderViewAndSummaryEnabled }
         set { isReaderViewAndSummaryEnabled = newValue }
     }
-    var useDuckDuckGo: Bool = false {
-        didSet {
-            if useDuckDuckGo && useWikipedia {
-                useWikipedia = false
-            }
-        }
-    }
-    var useWikipedia: Bool = true {
-        didSet {
-            if useWikipedia && useDuckDuckGo {
-                useDuckDuckGo = false
-            }
-        }
-    }
+    var useDuckDuckGo: Bool = false
+    var useWikipedia: Bool = true
     var wikipediaSource: WikipediaSource = .wikiFast
     var language: ModelLanguage = .systemPreferred()
 
-    /// Active context source (`Offline`, `Wiki`, `Web`). Only one source is allowed at a time.
-    var contextSourceKind: ContextSourceKind {
-        get {
-            if useDuckDuckGo { return .web }
-            if useWikipedia { return .wiki }
-            return .offline
+    /// True when internet search runs in fast excerpts-only mode (0 full webpages downloaded/scraped).
+    var isFastInternetSearchEnabled: Bool {
+        maxDuckDuckGoResults == 0
+    }
+
+    /// True when both Wiki and Web context sources are disabled.
+    var isOffline: Bool {
+        !useDuckDuckGo && !useWikipedia
+    }
+
+    /// Returns whether a given top-bar/settings source button is currently active.
+    func isSourceActive(_ source: ContextSourceKind) -> Bool {
+        switch source {
+        case .offline: return isOffline
+        case .wiki: return useWikipedia
+        case .web: return useDuckDuckGo
         }
-        set {
-            switch newValue {
-            case .offline:
-                useDuckDuckGo = false
-                useWikipedia = false
-            case .wiki:
-                useDuckDuckGo = false
-                useWikipedia = true
-            case .web:
-                useDuckDuckGo = true
-                useWikipedia = false
-            }
+    }
+
+    /// Applies a button tap for one of the three independent source buttons:
+    /// - `.offline`: disables both Wiki and Web.
+    /// - `.wiki`: toggles Wikipedia independently (can be active alongside Web; toggling off the last active source returns to Offline).
+    /// - `.web`: toggles DuckDuckGo independently (can be active alongside Wiki; toggling off the last active source returns to Offline).
+    mutating func toggleSource(_ source: ContextSourceKind) {
+        switch source {
+        case .offline:
+            useDuckDuckGo = false
+            useWikipedia = false
+        case .wiki:
+            useWikipedia.toggle()
+        case .web:
+            useDuckDuckGo.toggle()
         }
     }
 
@@ -171,6 +173,13 @@ struct AppSettings: Codable, Equatable {
     /// Combined per-search result cap exposed for callers that still need a single number
     /// (e.g. results display limit, scraping cap).
     var maxSearchResults: Int { maxDuckDuckGoResults + maxWikipediaResults }
+
+    /// Effective result cap across currently enabled sources, accounting for fast excerpts-only mode.
+    var effectiveMaxSearchResults: Int {
+        let ddg = useDuckDuckGo ? (isFastInternetSearchEnabled ? Self.fastDuckDuckGoExcerptLimit : maxDuckDuckGoResults) : 0
+        let wiki = useWikipedia ? maxWikipediaResults : 0
+        return ddg + wiki
+    }
 
     private static let storageKey = "SilicIA.AppSettings"
     private static let defaultSettings = AppSettings()
@@ -239,17 +248,10 @@ struct AppSettings: Codable, Equatable {
         } else {
             isReaderViewAndSummaryEnabled = Self.defaultSettings.isReaderViewAndSummaryEnabled
         }
-        let decodedDDG = try container.decodeIfPresent(Bool.self, forKey: .useDuckDuckGo)
+        useDuckDuckGo = try container.decodeIfPresent(Bool.self, forKey: .useDuckDuckGo)
             ?? Self.defaultSettings.useDuckDuckGo
-        let decodedWiki = try container.decodeIfPresent(Bool.self, forKey: .useWikipedia)
+        useWikipedia = try container.decodeIfPresent(Bool.self, forKey: .useWikipedia)
             ?? Self.defaultSettings.useWikipedia
-        if decodedDDG && decodedWiki {
-            useDuckDuckGo = true
-            useWikipedia = false
-        } else {
-            useDuckDuckGo = decodedDDG
-            useWikipedia = decodedWiki
-        }
         wikipediaSource = try container.decodeIfPresent(WikipediaSource.self, forKey: .wikipediaSource)
             ?? Self.defaultSettings.wikipediaSource
         language = try container.decodeIfPresent(ModelLanguage.self, forKey: .language)
@@ -296,7 +298,8 @@ struct AppSettings: Codable, Equatable {
     }
 
     // Value ranges for validation
-    static let maxDuckDuckGoResultsRange = 2...12
+    static let maxDuckDuckGoResultsRange = 0...12
+    static let fastDuckDuckGoExcerptLimit = 10
     static let maxWikipediaResultsRange = 2...12
     /// Combined per-search cap derived from per-source ranges; used by callers that need a
     /// merged limit (e.g. clamping legacy `maxWebResults` style parameters).
@@ -329,10 +332,6 @@ struct AppSettings: Codable, Equatable {
 
     private func normalized() -> AppSettings {
         var copy = self
-        if copy.useDuckDuckGo && copy.useWikipedia {
-            // Only one source of context allowed at a time: default to Web
-            copy.useWikipedia = false
-        }
         copy.totalTokensBudget = min(max(copy.totalTokensBudget, Self.totalTokensBudgetRange.lowerBound), Self.totalTokensBudgetRange.upperBound)
         copy.maxDuckDuckGoResults = min(max(copy.maxDuckDuckGoResults, Self.maxDuckDuckGoResultsRange.lowerBound), Self.maxDuckDuckGoResultsRange.upperBound)
         copy.maxWikipediaResults = min(max(copy.maxWikipediaResults, Self.maxWikipediaResultsRange.lowerBound), Self.maxWikipediaResultsRange.upperBound)

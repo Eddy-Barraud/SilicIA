@@ -5,7 +5,7 @@
 //  Unified top bar shared between SearchView and ChatView.
 //  Provides:
 //  - Left: New button ("square.and.pencil") to clear/reset conversation or search
-//  - Center: Context source selector (Offline, Wiki, Web) via SourceToggleButtons
+//  - Center: Independent context source toggles (Offline, Wiki, Web) via SourceToggleButtons
 //  - Right: History ("clock.arrow.circlepath") and Settings ("gearshape") buttons
 //
 
@@ -15,7 +15,7 @@ import SwiftUI
 ///
 /// Features:
 /// - Left: New conversation/search button (`square.and.pencil`)
-/// - Center: Context source selector (`Offline`, `Wiki`, `Web`) via `SourceToggleButtons`
+/// - Center: Independent context source toggles (`Offline`, `Wiki`, `Web`) via `SourceToggleButtons`
 /// - Right: History drawer toggle (`clock.arrow.circlepath`) and Settings toggle (`gearshape`)
 struct SharedTopBarView: View {
     /// Observable settings store driving live localization and context mode.

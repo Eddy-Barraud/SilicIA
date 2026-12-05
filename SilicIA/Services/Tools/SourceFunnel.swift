@@ -75,7 +75,9 @@ struct SourceFunnel {
 
         // User setting is split across queries: if 2 queries are asked, each gets half the setting
         // so that the total sum of retrieved sources equals the user setting.
-        let webLimitPerQuery = max(1, maxDuckDuckGoResults / max(1, cleanWeb.count))
+        let isFastWebExcerptsOnly = useDuckDuckGo && maxDuckDuckGoResults == 0
+        let effectiveDDGTotal = isFastWebExcerptsOnly ? AppSettings.fastDuckDuckGoExcerptLimit : maxDuckDuckGoResults
+        let webLimitPerQuery = max(1, effectiveDDGTotal / max(1, cleanWeb.count))
         let wikiLimitPerQuery = max(1, maxWikipediaResults / max(1, cleanWiki.count))
 
         var rawResults: [SearchResult] = []
@@ -89,7 +91,8 @@ struct SourceFunnel {
                             query: query,
                             limit: webLimitPerQuery,
                             userQuery: self.userQuery,
-                            language: self.language
+                            language: self.language,
+                            excerptsOnly: isFastWebExcerptsOnly
                         )
                         return .success(res)
                     } catch {

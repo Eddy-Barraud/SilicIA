@@ -12,8 +12,8 @@ import SwiftUI
 /// Provides configurable controls for:
 /// - Temperature (randomness / creativity of model output)
 /// - Token budget via unified `TokenBudgetSliderView`
-/// - Mutually exclusive context source selection (`Offline`, `Wiki`, `Web`)
-/// - DuckDuckGo / Wikipedia per-search result count clamping
+/// - Multi-source context selection (`Offline`, `Wiki`, `Web`; `Wiki` and `Web` can be active together)
+/// - Always-editable DuckDuckGo (including `0` = fast excerpts-only mode) and Wikipedia settings
 /// - Wikipedia backend source (online vs. `wiki_fast`)
 /// - Reader view & web summaries toggle (dependent on Apple Intelligence availability)
 /// - Target model response language
@@ -88,23 +88,26 @@ struct SharedSettingsView: View {
                 language: settings.language
             )
 
-            // Context Sources (mutually exclusive: Offline, Wiki, Web)
+            // Context Sources (Offline, Wiki, Web — Wiki & Web can be active together; Web & Wiki settings always editable)
             if mode != .pdfTalkme {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 12) {
                     Text(L.t("chat.settings.searchSources", language: settings.language))
                         .font(.subheadline)
                         .fontWeight(.semibold)
 
-                    Picker("", selection: $settingsStore.settings.contextSourceKind) {
-                        ForEach(ContextSourceKind.allCases) { source in
-                            Text(source.displayName).tag(source)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
+                    SourceToggleButtons(settingsStore: settingsStore, expandHorizontally: true)
 
-                    switch settingsStore.settings.contextSourceKind {
-                    case .web:
+                    if settings.isOffline {
+                        HStack(spacing: 4) {
+                            Image(systemName: "wifi.slash")
+                            Text(L.t("chat.settings.offlineMode", language: settings.language))
+                        }
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    }
+
+                    // Web (DuckDuckGo) settings — always editable even when not activated
+                    VStack(alignment: .leading, spacing: 6) {
                         HStack {
                             Text(L.t("chat.settings.maxDDG", language: settings.language))
                                 .font(.caption)
@@ -118,7 +121,7 @@ struct SharedSettingsView: View {
                             value: Binding(
                                 get: { Double(settingsStore.settings.maxDuckDuckGoResults) },
                                 set: {
-                                    let clamped = min(max(Int($0), AppSettings.maxDuckDuckGoResultsRange.lowerBound), AppSettings.maxDuckDuckGoResultsRange.upperBound)
+                                    let clamped = min(max(Int($0.rounded()), AppSettings.maxDuckDuckGoResultsRange.lowerBound), AppSettings.maxDuckDuckGoResultsRange.upperBound)
                                     settingsStore.settings.maxDuckDuckGoResults = clamped
                                 }
                             ),
@@ -126,7 +129,22 @@ struct SharedSettingsView: View {
                             step: 1
                         )
 
-                    case .wiki:
+                        if settings.isFastInternetSearchEnabled {
+                            HStack(spacing: 5) {
+                                Image(systemName: "bolt.fill")
+                                Text(L.t("chat.settings.ddgFastMode", language: settings.language))
+                                    .fontWeight(.medium)
+                            }
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
+
+                    Divider()
+
+                    // Wiki (Wikipedia) settings — always editable even when not activated
+                    VStack(alignment: .leading, spacing: 6) {
                         HStack {
                             Text(L.t("chat.settings.wikiSource", language: settings.language))
                                 .font(.caption)
@@ -156,21 +174,13 @@ struct SharedSettingsView: View {
                             value: Binding(
                                 get: { Double(settingsStore.settings.maxWikipediaResults) },
                                 set: {
-                                    let clamped = min(max(Int($0), AppSettings.maxWikipediaResultsRange.lowerBound), AppSettings.maxWikipediaResultsRange.upperBound)
+                                    let clamped = min(max(Int($0.rounded()), AppSettings.maxWikipediaResultsRange.lowerBound), AppSettings.maxWikipediaResultsRange.upperBound)
                                     settingsStore.settings.maxWikipediaResults = clamped
                                 }
                             ),
                             in: Double(AppSettings.maxWikipediaResultsRange.lowerBound)...Double(AppSettings.maxWikipediaResultsRange.upperBound),
                             step: 1
                         )
-
-                    case .offline:
-                        HStack(spacing: 4) {
-                            Image(systemName: "wifi.slash")
-                            Text(L.t("chat.settings.offlineMode", language: settings.language))
-                        }
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                     }
                 }
             }

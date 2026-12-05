@@ -25,6 +25,7 @@
   "chat.settings.contextCapped": "Le contexte est plafonné automatiquement avec la limite de réponse actuelle.",
   "chat.settings.searchSources": "Sources de recherche",
   "chat.settings.maxDDG": "Résultats max (DDG)",
+  "chat.settings.ddgFastMode": "Mode rapide : extraits uniquement",
   "chat.settings.maxWiki": "Résultats max (Wikipedia)",
   "chat.settings.wikiSource": "Source Wikipedia",
   "chat.settings.wikiSource.online": "En ligne",
