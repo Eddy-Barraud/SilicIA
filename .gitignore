@@ -6,6 +6,7 @@ xcuserdata/
 DerivedData/
 build/
 .build
+.gemini 
 
 # SwiftPM
 .swiftpm/
