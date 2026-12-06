@@ -306,7 +306,8 @@ final class WebSearchServiceTests: XCTestCase {
             XCTAssertFalse(result.isBelowRelevanceThreshold)
         }
 
-        // Multi-source fast mode (webQueries with maxDuckDuckGoResults == 0)
+        // Multi-source fast mode (webQueries with maxDuckDuckGoResults == 0) + progressive partial callback
+        var partialCallbackBatches: [[SearchResult]] = []
         let multiResults = try await service.search(
             webQueries: ["Swift concurrency actors"],
             wikiQueries: [],
@@ -316,9 +317,14 @@ final class WebSearchServiceTests: XCTestCase {
             language: .english,
             useDuckDuckGo: true,
             useWikipedia: false,
-            userQuery: "Swift concurrency actors"
+            userQuery: "Swift concurrency actors",
+            onPartialResults: { partial in
+                partialCallbackBatches.append(partial)
+            }
         )
         XCTAssertEqual(multiResults.count, 2)
+        XCTAssertFalse(partialCallbackBatches.isEmpty, "onPartialResults should fire as soon as a query finishes")
+        XCTAssertEqual(partialCallbackBatches.last?.count, 2)
         for result in multiResults {
             XCTAssertEqual(result.retrievedContent, result.snippet)
             XCTAssertFalse(result.isBelowRelevanceThreshold)

@@ -22,6 +22,19 @@ import WebKit
 /// Main search experience that fetches web results and generates AI summaries.
 struct SearchView: View {
     private static let aiSummaryOverfetchResults = 3
+    /// Maximum width for centered controls (search bar and example query buttons).
+    static let maxCenteredControlWidth: CGFloat = 900
+    #if os(macOS)
+    /// Window width threshold (in points, ~18 cm on MacBook displays) above which Search Assist
+    /// and its Reader View overlay switch to side-by-side landscape layout on macOS.
+    static let macOSLandscapeWidthThreshold: CGFloat = 900
+    /// Fixed width of the left sources pane in macOS landscape mode.
+    static let macOSLandscapeSourcesPaneWidth: CGFloat = 340
+
+    static func isMacOSLandscapeLayout(forWidth width: CGFloat) -> Bool {
+        width > macOSLandscapeWidthThreshold
+    }
+    #endif
     let initialQuery: String?
     let onInitialQueryHandled: (() -> Void)?
     let chatService: ChatService
@@ -52,12 +65,14 @@ struct SearchView: View {
     /// Missing keys are treated as 0% by the card view.
     @State private var matchingScoresByURL: [String: Double] = [:]
 
-    /// Whether the result cards should be rendered. We hide them until
-    /// RAG scoring finishes so users see the cards in their final, sorted
-    /// order — except in no-AI mode, where scoring never runs and the raw
-    /// web-search order is the best we have.
-    private var shouldDisplaySearchCards: Bool {
-        isNoAIMode || !matchingScoresByURL.isEmpty
+    /// True while RAG relevance scoring is still pending for the current non-no-AI search.
+    private var isRAGScorePending: Bool {
+        !isNoAIMode && matchingScoresByURL.isEmpty && (searchService.isSearching || aiService.isSummarizing)
+    }
+
+    /// True when at least one external search source (Web or Wiki) is active.
+    private var expectsExternalSources: Bool {
+        settings.useDuckDuckGo || settings.useWikipedia
     }
 
     /// True when tool calling is on AND the user has run a search and the
@@ -173,6 +188,15 @@ struct SearchView: View {
     @State private var webPageSummaryError: String?
     @State private var isGeneratingWebPageSummary = false
     @State private var activeWebPageSummaryRequestID = UUID()
+    @State private var viewWidth: CGFloat = 0
+
+    private var isMacOSLandscape: Bool {
+        #if os(macOS)
+        Self.isMacOSLandscapeLayout(forWidth: viewWidth)
+        #else
+        false
+        #endif
+    }
 
     init(
         initialQuery: String? = nil,
@@ -268,17 +292,7 @@ struct SearchView: View {
                     headerView
 
                     // Content
-                    if searchService.isSearching {
-                        loadingView
-                    } else if !searchResults.isEmpty {
-                        resultsView
-                    } else if hasToolDrivenSummary {
-                        // Tool-calling mode skips the auto web search, so
-                        // searchResults stays empty even after a successful
-                        // run. The model still produces a summary via the
-                        // tool kit — surface it through the same resultsView
-                        // (which only renders the summary card when no
-                        // search-result cards exist).
+                    if searchService.isSearching || !searchResults.isEmpty || hasToolDrivenSummary {
                         resultsView
                     } else if !hasAttemptedSearch {
                         welcomeView
@@ -295,6 +309,13 @@ struct SearchView: View {
                 }
             }
             .background(Color.platformWindowBackground)
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.width
+            } action: { newWidth in
+                if abs(viewWidth - newWidth) > 0.5 {
+                    viewWidth = newWidth
+                }
+            }
             .contentShape(Rectangle())
             .onDrop(of: [.pdf, .plainText, .text, .image, .fileURL], isTargeted: nil) { providers in
                 handleAttachmentDrop(providers)
@@ -483,66 +504,115 @@ struct SearchView: View {
         .onTapGesture {
             isSearchFieldFocused = true
         }
+        .frame(maxWidth: Self.maxCenteredControlWidth)
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, alignment: .center)
     }
 
     // MARK: - Results View
     private var resultsView: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                if !isNoAIMode {
-                    // AI Summary
-                    if showingSummary {
-                        summaryCard
-                    }
-
-                    // Toggle summary button
-                    Button(action: { toggleSummary() }) {
-                        HStack {
-                            Image(systemName: showingSummary ? "eye.slash" : "sparkles")
-                            Text(showingSummary ? L.t("search.summary.hide", language: settings.language) : L.t("search.summary.show", language: settings.language))
+        Group {
+            if isMacOSLandscape && !isNoAIMode && (!searchResults.isEmpty || (searchService.isSearching && expectsExternalSources)) {
+                HStack(alignment: .top, spacing: 0) {
+                    // Left pane: fixed-width sources list
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 12) {
+                            searchResultCardsContent
                         }
-                        .font(.subheadline)
-                        .fontWeight(.medium)
+                        .padding()
                     }
-                    .buttonStyle(.bordered)
+                    .frame(width: {
+                        #if os(macOS)
+                        Self.macOSLandscapeSourcesPaneWidth
+                        #else
+                        340
+                        #endif
+                    }())
+                    .frame(maxHeight: .infinity)
 
                     Divider()
-                }
 
-                // Search results — held back until RAG match-scoring is
-                // finished, then shown sorted by descending score (stable
-                // on ties). In no-AI mode, scoring is skipped entirely, so
-                // we surface the raw web-search ordering immediately.
-                if shouldDisplaySearchCards {
-                    ForEach(sortedSearchResults) { result in
-                        SearchResultCard(
-                            result: result,
-                            matchingScore: matchingScoresByURL[result.url] ?? 0,
-                            accessibilityLanguage: settings.language,
-                            isReaderViewAndSummaryEnabled: settings.isReaderViewAndSummaryEnabled,
-                            onRequestSummary: { tapped in
-                                presentWebPageSummary(for: tapped)
+                    // Right pane: flexible-width AI Summary
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 16) {
+                            if showingSummary {
+                                summaryCard
                             }
-                        )
+
+                            Button(action: { toggleSummary() }) {
+                                HStack {
+                                    Image(systemName: showingSummary ? "eye.slash" : "sparkles")
+                                    Text(showingSummary ? L.t("search.summary.hide", language: settings.language) : L.t("search.summary.show", language: settings.language))
+                                }
+                                .font(.subheadline)
+                                .fontWeight(.medium)
+                            }
+                            .buttonStyle(.bordered)
+                        }
+                        .padding()
                     }
-                    .animation(.easeInOut(duration: 0.35), value: matchingScoresByURL)
-                } else if !searchResults.isEmpty {
-                    HStack(spacing: 8) {
-                        ProgressView()
-                            .controlSize(.small)
-                        Text(L.t("search.results.scoring", language: settings.language))
-                            .font(.footnote)
-                            .foregroundColor(.secondary)
-                        Spacer()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            } else {
+                ScrollView {
+                    VStack(spacing: 16) {
+                        if !isNoAIMode {
+                            // AI Summary
+                            if showingSummary {
+                                summaryCard
+                            }
+
+                            // Toggle summary button
+                            Button(action: { toggleSummary() }) {
+                                HStack {
+                                    Image(systemName: showingSummary ? "eye.slash" : "sparkles")
+                                    Text(showingSummary ? L.t("search.summary.hide", language: settings.language) : L.t("search.summary.show", language: settings.language))
+                                }
+                                .font(.subheadline)
+                                .fontWeight(.medium)
+                            }
+                            .buttonStyle(.bordered)
+
+                            Divider()
+                        }
+
+                        searchResultCardsContent
                     }
-                    .padding(.vertical, 4)
+                    .padding()
                 }
             }
-            .padding()
         }
         .textSelection(.enabled)
+    }
+
+    @ViewBuilder
+    private var searchResultCardsContent: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if !searchResults.isEmpty {
+                ForEach(sortedSearchResults) { result in
+                    SearchResultCard(
+                        result: result,
+                        matchingScore: isRAGScorePending ? nil : (matchingScoresByURL[result.url] ?? 0),
+                        accessibilityLanguage: settings.language,
+                        isReaderViewAndSummaryEnabled: settings.isReaderViewAndSummaryEnabled,
+                        onRequestSummary: { tapped in
+                            presentWebPageSummary(for: tapped)
+                        }
+                    )
+                }
+            }
+
+            if searchService.isSearching && expectsExternalSources {
+                let placeholderTarget = min(max(1, settings.effectiveMaxSearchResults), 5)
+                let remainingPlaceholders = max(0, placeholderTarget - searchResults.count)
+                ForEach(0..<remainingPlaceholders, id: \.self) { _ in
+                    SearchResultPlaceholderCard()
+                }
+            }
+        }
+        .animation(.easeInOut(duration: 0.35), value: sortedSearchResults.map(\.id))
+        .animation(.easeInOut(duration: 0.35), value: matchingScoresByURL)
     }
 
     // MARK: - Summary Card
@@ -576,7 +646,7 @@ struct SearchView: View {
                     .disabled(aiService.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
 
-                if aiService.isSummarizing {
+                if searchService.isSearching || aiService.isSummarizing {
                     ProgressView()
                         .scaleEffect(0.8)
                 }
@@ -590,7 +660,11 @@ struct SearchView: View {
                         .font(.subheadline)
                         .fontWeight(.semibold)
 
-                    if aiService.isSummarizing {
+                    if searchService.isSearching {
+                        Text(L.t("search.loading.searching", language: settings.language))
+                            .foregroundColor(.secondary)
+                            .italic()
+                    } else if aiService.isSummarizing && aiService.summary.isEmpty {
                         Text(L.t("search.summary.analyzingPages", language: settings.language))
                             .foregroundColor(.secondary)
                             .italic()
@@ -627,26 +701,22 @@ struct SearchView: View {
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
                         }
-                    } else if !aiService.isSummarizing {
+                    } else if searchService.isSearching || aiService.isSummarizing {
+                        SummaryAnswerPlaceholder()
+                    } else {
                         Text(L.t("search.summary.waitingAnswer", language: settings.language))
                             .foregroundColor(.secondary)
                             .italic()
                     }
                 }
 
-                // Generation time shown at the bottom-right once complete
-                if !aiService.isSummarizing && !aiService.summary.isEmpty {
+                // Time to first token shown at bottom-right once the first token is displayed
+                if let elapsed = summaryElapsedSeconds, !aiService.summary.isEmpty {
                     HStack {
                         Spacer()
-
-                        VStack(alignment: .trailing, spacing: 3) {
-                            if let elapsed = summaryElapsedSeconds {
-                                Text(L.t("search.summary.generatedIn", language: settings.language, elapsed))
-                                    .font(.caption2)
-                                    .foregroundColor(.secondary)
-                            }
-
-                        }
+                        Text(L.t("search.summary.timeToFirst", language: settings.language, elapsed))
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
                     }
                 }
             }
@@ -699,6 +769,7 @@ struct SearchView: View {
                 exampleQueryChips
                     .padding(.top, 8)
             }
+            .frame(maxWidth: .infinity)
             .padding()
         }
         .textSelection(.enabled)
@@ -755,6 +826,7 @@ struct SearchView: View {
                 .accessibilityLabel(example)
             }
         }
+        .frame(maxWidth: Self.maxCenteredControlWidth)
         .padding(.horizontal, 4)
     }
 
@@ -815,77 +887,38 @@ struct SearchView: View {
 
                 Divider()
 
-                // Unified vertical scroll field containing both the native AI Summary and the HTML WebKit view
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        // Native AI Summary on top of HTML webkit with fixed height (~10 lines) and internal scroll field
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack {
-                                Label(L.t("search.webPage.readerSummary", language: settings.language), systemImage: "sparkles")
-                                    .font(.subheadline)
-                                    .fontWeight(.semibold)
-                                    .foregroundColor(.accentColor)
+                if isMacOSLandscape {
+                    GeometryReader { geo in
+                        let spacing: CGFloat = 16
+                        let availableWidth = max(0, geo.size.width - spacing)
+                        let readerWidth = availableWidth * 0.75
+                        let summaryWidth = availableWidth * 0.25
 
-                                if isGeneratingWebPageSummary {
-                                    ProgressView()
-                                        .scaleEffect(0.7)
-                                }
-                                Spacer()
-                            }
-
+                        HStack(alignment: .top, spacing: spacing) {
                             ScrollView {
-                                Group {
-                                    if isGeneratingWebPageSummary && webPageSummaryText.isEmpty {
-                                        Text(L.t("search.webPage.generatingSummary", language: settings.language))
-                                            .font(.subheadline)
-                                            .foregroundColor(.secondary)
-                                            .italic()
-                                    } else if let webPageSummaryError, webPageSummaryText.isEmpty {
-                                        Text(webPageSummaryError)
-                                            .font(.subheadline)
-                                            .foregroundColor(.red)
-                                    } else if !webPageSummaryText.isEmpty {
-                                        StreamingLaTeXText(text: webPageSummaryText, isStreaming: isGeneratingWebPageSummary)
-                                            .font(.body)
-                                    }
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                                webPageReaderContent
+                                    .padding(.horizontal, 4)
+                                    .padding(.vertical, 2)
                             }
-                            .frame(height: 185)
-                        }
-                        .padding(14)
-                        .subtleAccentCard(cornerRadius: 12)
+                            .frame(width: readerWidth, height: geo.size.height, alignment: .topLeading)
 
-                        // Reader view: Rendered Reeeed HTML content (scrolls together with summary above it)
-                        if !webPageReaderHTML.isEmpty {
-                            ReaderHTMLWebView(
-                                html: webPageReaderHTML,
-                                baseURL: webPageReaderBaseURL,
-                                contentHeight: $webPageContentHeight,
-                                onLinkClicked: { clickedURL in
-                                    openWebPage(clickedURL.absoluteString)
-                                }
-                            )
-                            .frame(height: max(400, webPageContentHeight))
-                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        } else if webPageMarkdownText.isEmpty && isGeneratingWebPageSummary {
-                            ProgressView()
-                                .padding(.vertical, 30)
-                                .frame(maxWidth: .infinity)
-                        } else if !webPageMarkdownText.isEmpty {
-                            MarkdownContentView(markdown: webPageMarkdownText)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        } else if let snippet = selectedWebPageSummaryResult?.snippet, !snippet.isEmpty {
-                            Text(snippet)
-                                .font(.body)
-                                .foregroundColor(.secondary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                            webPageSummaryCardContent(isLandscape: true)
+                                .frame(width: summaryWidth, height: geo.size.height, alignment: .topLeading)
                         }
                     }
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 2)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    // Unified vertical scroll field containing both the native AI Summary and the HTML WebKit view
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 16) {
+                            webPageSummaryCardContent(isLandscape: false)
+                            webPageReaderContent
+                        }
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 2)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .padding(18)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -894,6 +927,76 @@ struct SearchView: View {
             .padding(.horizontal, 16)
             .padding(.top, 12)
             .padding(.bottom, 16)
+        }
+    }
+
+    @ViewBuilder
+    private func webPageSummaryCardContent(isLandscape: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Label(L.t("search.webPage.readerSummary", language: settings.language), systemImage: "sparkles")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .foregroundColor(.accentColor)
+
+                if isGeneratingWebPageSummary {
+                    ProgressView()
+                        .scaleEffect(0.7)
+                }
+                Spacer()
+            }
+
+            ScrollView {
+                Group {
+                    if isGeneratingWebPageSummary && webPageSummaryText.isEmpty {
+                        Text(L.t("search.webPage.generatingSummary", language: settings.language))
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                            .italic()
+                    } else if let webPageSummaryError, webPageSummaryText.isEmpty {
+                        Text(webPageSummaryError)
+                            .font(.subheadline)
+                            .foregroundColor(.red)
+                    } else if !webPageSummaryText.isEmpty {
+                        StreamingLaTeXText(text: webPageSummaryText, isStreaming: isGeneratingWebPageSummary)
+                            .font(.body)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(height: isLandscape ? nil : 185)
+            .frame(maxWidth: .infinity, maxHeight: isLandscape ? .infinity : nil)
+        }
+        .padding(14)
+        .frame(maxWidth: isLandscape ? .infinity : nil, maxHeight: isLandscape ? .infinity : nil, alignment: .topLeading)
+        .subtleAccentCard(cornerRadius: 12)
+    }
+
+    @ViewBuilder
+    private var webPageReaderContent: some View {
+        if !webPageReaderHTML.isEmpty {
+            ReaderHTMLWebView(
+                html: webPageReaderHTML,
+                baseURL: webPageReaderBaseURL,
+                contentHeight: $webPageContentHeight,
+                onLinkClicked: { clickedURL in
+                    openWebPage(clickedURL.absoluteString)
+                }
+            )
+            .frame(height: max(400, webPageContentHeight))
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        } else if webPageMarkdownText.isEmpty && isGeneratingWebPageSummary {
+            ProgressView()
+                .padding(.vertical, 30)
+                .frame(maxWidth: .infinity)
+        } else if !webPageMarkdownText.isEmpty {
+            MarkdownContentView(markdown: webPageMarkdownText)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else if let snippet = selectedWebPageSummaryResult?.snippet, !snippet.isEmpty {
+            Text(snippet)
+                .font(.body)
+                .foregroundColor(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -1128,6 +1231,7 @@ struct SearchView: View {
 
         let trimmedQuery = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedQuery.isEmpty else { return }
+        let sendStartTime = Date()
         searchQuery = trimmedQuery
         hasAttemptedSearch = true
 
@@ -1149,7 +1253,7 @@ struct SearchView: View {
         aiService.citations = ""
         showingSummary = !noAIOnly
         isNoAIMode = noAIOnly
-        summaryStartTime = nil
+        summaryStartTime = sendStartTime
         summaryElapsedSeconds = nil
         searchService.isSearching = true
         #if DEBUG
@@ -1208,7 +1312,14 @@ struct SearchView: View {
                         useDuckDuckGo: settings.useDuckDuckGo,
                         useWikipedia: settings.useWikipedia,
                         wikipediaSource: settings.wikipediaSource,
-                        userQuery: trimmedQuery
+                        userQuery: trimmedQuery,
+                        onPartialResults: { partial in
+                            guard activeSearchRequestID == requestID else { return }
+                            let incoming = Array(partial.prefix(resultsCount))
+                            if !incoming.isEmpty {
+                                searchResults = incoming
+                            }
+                        }
                     )
                 } else {
                     fetchedResults = try await searchService.search(
@@ -1218,7 +1329,14 @@ struct SearchView: View {
                         language: settings.language,
                         useDuckDuckGo: settings.useDuckDuckGo,
                         useWikipedia: settings.useWikipedia,
-                        wikipediaSource: settings.wikipediaSource
+                        wikipediaSource: settings.wikipediaSource,
+                        onPartialResults: { partial in
+                            guard activeSearchRequestID == requestID else { return }
+                            let incoming = Array(partial.prefix(resultsCount))
+                            if !incoming.isEmpty {
+                                searchResults = incoming
+                            }
+                        }
                     )
                 }
 
@@ -1246,7 +1364,9 @@ struct SearchView: View {
                         summaryResults: fetchedResults,
                         subQueries: generatedSubQueries,
                         webQueries: generatedWebQueries,
-                        wikiQueries: generatedWikiQueries
+                        wikiQueries: generatedWikiQueries,
+                        requestStartTime: sendStartTime,
+                        requestID: requestID
                     )
                 } else {
                     searchService.isSearching = false
@@ -1276,7 +1396,9 @@ struct SearchView: View {
                     await generateSummary(
                         maxScrapingResults: resultsCount,
                         maxScrapingChars: scrapingChars,
-                        summaryResults: []
+                        summaryResults: [],
+                        requestStartTime: sendStartTime,
+                        requestID: requestID
                     )
                 }
             }
@@ -1301,9 +1423,12 @@ struct SearchView: View {
         summaryResults: [SearchResult]? = nil,
         subQueries: [String]? = nil,
         webQueries: [String]? = nil,
-        wikiQueries: [String]? = nil
+        wikiQueries: [String]? = nil,
+        requestStartTime: Date? = nil,
+        requestID: UUID? = nil
     ) async {
-        summaryStartTime = Date()
+        let effectiveStartTime = requestStartTime ?? Date()
+        summaryStartTime = effectiveStartTime
         summaryElapsedSeconds = nil
         let isModelAvailable = FoundationModelAvailability.check().isAvailable
         let isConcise = TokenBudgeting.outputProfile(forResponseTokens: settings.maxResponseTokens).kind == .concise
@@ -1326,13 +1451,16 @@ struct SearchView: View {
             webQueries: webQueries,
             wikiQueries: wikiQueries,
             generateAnswer: isModelAvailable,
-            onSummaryPartialUpdate: { _ in
-                if summaryElapsedSeconds == nil, let start = summaryStartTime {
-                    summaryElapsedSeconds = Date().timeIntervalSince(start)
+            onSummaryPartialUpdate: { partial in
+                if let requestID, activeSearchRequestID != requestID { return }
+                if summaryElapsedSeconds == nil,
+                   !partial.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    summaryElapsedSeconds = Date().timeIntervalSince(effectiveStartTime)
                 }
             },
             onMatchingScores: { scores in
                 Task { @MainActor in
+                    if let requestID, activeSearchRequestID != requestID { return }
                     // AIService chunks the full overfetched `fetchedResults`
                     // array — wider than the displayed `searchResults` (capped
                     // at `resultsCount`). Without filtering, the overfetched
@@ -1349,6 +1477,7 @@ struct SearchView: View {
             },
             onValidSourcesUpdated: { validSources in
                 Task { @MainActor in
+                    if let requestID, activeSearchRequestID != requestID { return }
                     searchResults = Array(validSources.prefix(settings.effectiveMaxSearchResults))
                 }
             }
@@ -1366,10 +1495,10 @@ struct SearchView: View {
         }
         #endif
 
-        if let answerElapsed = aiService.lastAnswerElapsedSeconds {
-            summaryElapsedSeconds = answerElapsed
-        } else if let start = summaryStartTime, summaryElapsedSeconds == nil {
-            summaryElapsedSeconds = Date().timeIntervalSince(start)
+        if let requestID, activeSearchRequestID != requestID { return }
+        if summaryElapsedSeconds == nil,
+           !aiService.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            summaryElapsedSeconds = Date().timeIntervalSince(effectiveStartTime)
         }
 
         let trimmedSummary = aiService.summary.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1405,6 +1534,7 @@ struct SearchView: View {
         aiService.isSummarizing = false
         searchService.isSearching = false
         summaryStartTime = nil
+        summaryElapsedSeconds = nil
     }
 
     private func goHome() {
@@ -1552,9 +1682,8 @@ struct SearchView: View {
 /// Displays one search result row with link, source host, and snippet preview.
 struct SearchResultCard: View {
     let result: SearchResult
-    /// RAG match-score percentage in `[0, 100]`. Defaults to 0 for cards
-    /// whose source did not contribute to the selected context.
-    var matchingScore: Double = 0
+    /// RAG match-score percentage in `[0, 100]`, or `nil` while RAG scoring is pending.
+    var matchingScore: Double? = 0
     /// UI language for accessibility-label localisation. Defaults to English.
     var accessibilityLanguage: ModelLanguage = .english
     var isReaderViewAndSummaryEnabled: Bool = false
@@ -1630,8 +1759,20 @@ struct SearchResultCard: View {
         .subtleTile(cornerRadius: 12)
         .contentShape(Rectangle())
         .overlay(alignment: .topTrailing) {
-            MatchScoreBadge(percent: matchingScore, language: accessibilityLanguage)
+            if let matchingScore {
+                MatchScoreBadge(percent: matchingScore, language: accessibilityLanguage)
+                    .padding(8)
+            } else {
+                ZStack {
+                    Circle()
+                        .stroke(Color.secondary.opacity(0.25), lineWidth: 3)
+                    ProgressView()
+                        .controlSize(.mini)
+                }
+                .frame(width: 34, height: 34)
                 .padding(8)
+                .accessibilityLabel(L.t("search.results.scoring", language: accessibilityLanguage))
+            }
         }
         .onTapGesture {
             handleTitleTap()
@@ -1645,6 +1786,78 @@ struct SearchResultCard: View {
             return urlString
         }
         return host
+    }
+}
+
+// MARK: - Placeholders
+/// Skeleton placeholder matching `SearchResultCard` while search sources are being fetched.
+struct SearchResultPlaceholderCard: View {
+    @State private var pulse = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .fill(Color.primary.opacity(0.12))
+                .frame(height: 16)
+                .padding(.trailing, 52)
+
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .fill(Color.primary.opacity(0.08))
+                .frame(width: 140, height: 11)
+
+            VStack(alignment: .leading, spacing: 6) {
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .fill(Color.primary.opacity(0.09))
+                    .frame(height: 12)
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .fill(Color.primary.opacity(0.09))
+                    .frame(maxWidth: 240)
+                    .frame(height: 12)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding()
+        .subtleTile(cornerRadius: 12)
+        .overlay(alignment: .topTrailing) {
+            Circle()
+                .stroke(Color.primary.opacity(0.12), lineWidth: 3)
+                .frame(width: 34, height: 34)
+                .padding(8)
+        }
+        .opacity(pulse ? 0.45 : 0.95)
+        .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: pulse)
+        .onAppear { pulse = true }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Skeleton placeholder inside `summaryCard` while awaiting the first AI Summary token.
+struct SummaryAnswerPlaceholder: View {
+    @State private var pulse = false
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = max(0, geo.size.width)
+            VStack(alignment: .leading, spacing: 8) {
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .fill(Color.primary.opacity(0.12))
+                    .frame(width: w, height: 13)
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .fill(Color.primary.opacity(0.10))
+                    .frame(width: w * 0.96, height: 13)
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .fill(Color.primary.opacity(0.10))
+                    .frame(width: w * 0.88, height: 13)
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .fill(Color.primary.opacity(0.08))
+                    .frame(width: w * 0.62, height: 13)
+            }
+        }
+        .frame(height: 76)
+        .opacity(pulse ? 0.45 : 0.95)
+        .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: pulse)
+        .onAppear { pulse = true }
+        .accessibilityHidden(true)
     }
 }
 

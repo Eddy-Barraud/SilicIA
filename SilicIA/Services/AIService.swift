@@ -398,7 +398,8 @@ class AIService: ObservableObject {
                 contextUtilizationFactor: contextUtilizationFactor,
                 onPartialUpdate: { [weak self] partial in
                     guard let self else { return }
-                    if firstTokenDate == nil {
+                    if firstTokenDate == nil,
+                       !partial.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         firstTokenDate = Date()
                     }
                     self.summary = partial

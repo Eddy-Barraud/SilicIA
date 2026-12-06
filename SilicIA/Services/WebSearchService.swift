@@ -309,7 +309,8 @@ class WebSearchService: ObservableObject {
         language: ModelLanguage = .english,
         useDuckDuckGo: Bool = true,
         useWikipedia: Bool = true,
-        wikipediaSource: WikipediaSource = .online
+        wikipediaSource: WikipediaSource = .online,
+        onPartialResults: (@MainActor ([SearchResult]) -> Void)? = nil
     ) async throws -> [SearchResult] {
         guard !query.isEmpty else { return [] }
 
@@ -325,7 +326,8 @@ class WebSearchService: ObservableObject {
             language: language,
             useDuckDuckGo: useDuckDuckGo,
             useWikipedia: useWikipedia,
-            wikipediaSource: wikipediaSource
+            wikipediaSource: wikipediaSource,
+            onPartialResults: onPartialResults
         )
 
         debugLog("single-query search done with query: \"\(query)\" and result count=\(results.count)")
@@ -422,7 +424,8 @@ class WebSearchService: ObservableObject {
         useDuckDuckGo: Bool = true,
         useWikipedia: Bool = true,
         wikipediaSource: WikipediaSource = .online,
-        userQuery: String? = nil
+        userQuery: String? = nil,
+        onPartialResults: (@MainActor ([SearchResult]) -> Void)? = nil
     ) async throws -> [SearchResult] {
         let cleanWeb = useDuckDuckGo ? webQueries
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -491,6 +494,10 @@ class WebSearchService: ObservableObject {
                 case .success(let items):
                     perQueryResults.append(items)
                     self.debugLog("\(isWiki ? "wiki" : "web") query ok: \"\(q)\" => \(items.count) results")
+                    if !items.isEmpty, let onPartialResults {
+                        let partialMerged = mergeInterleavedDeduplicatedResults(perQueryResults, mergedLimit: mergedLimit)
+                        onPartialResults(partialMerged)
+                    }
                 case .failure(let err):
                     failures.append("\(q) (\(err.localizedDescription))")
                     self.debugLog("\(isWiki ? "wiki" : "web") query failed: \"\(q)\" => \(err.localizedDescription)")
@@ -516,48 +523,74 @@ class WebSearchService: ObservableObject {
         language: ModelLanguage,
         useDuckDuckGo: Bool = true,
         useWikipedia: Bool = true,
-        wikipediaSource: WikipediaSource = .online
+        wikipediaSource: WikipediaSource = .online,
+        onPartialResults: (@MainActor ([SearchResult]) -> Void)? = nil
     ) async throws -> [SearchResult] {
         guard !query.isEmpty else { return [] }
         guard useDuckDuckGo || useWikipedia else { return [] }
 
         let isFastWebExcerptsOnly = useDuckDuckGo && maxDuckDuckGoResults == 0
         let effectiveDDGLimit = isFastWebExcerptsOnly ? AppSettings.fastDuckDuckGoExcerptLimit : maxDuckDuckGoResults
+        let totalMergedLimit = (useDuckDuckGo ? effectiveDDGLimit : 0) + (useWikipedia ? maxWikipediaResults : 0)
 
-        async let duckDuckGoOutcome: ([SearchResult], Error?) = {
-            guard useDuckDuckGo else { return ([], nil) }
-            do {
-                let results = try await executeDuckDuckGoSearch(
-                    query: query,
-                    maxResults: effectiveDDGLimit,
-                    userQuery: query,
-                    language: language,
-                    excerptsOnly: isFastWebExcerptsOnly
-                )
-                return (results, nil)
-            } catch {
-                return ([], error)
+        var duckDuckGoResults: [SearchResult] = []
+        var duckDuckGoError: Error? = nil
+        var wikipediaResults: [SearchResult] = []
+        var wikipediaError: Error? = nil
+
+        await withTaskGroup(of: (isWiki: Bool, results: [SearchResult], error: Error?).self) { group in
+            if useDuckDuckGo {
+                group.addTask {
+                    do {
+                        let results = try await self.executeDuckDuckGoSearch(
+                            query: query,
+                            maxResults: effectiveDDGLimit,
+                            userQuery: query,
+                            language: language,
+                            excerptsOnly: isFastWebExcerptsOnly
+                        )
+                        return (false, results, nil)
+                    } catch {
+                        return (false, [], error)
+                    }
+                }
             }
-        }()
-
-        async let wikipediaOutcome: ([SearchResult], Error?) = {
-            guard useWikipedia else { return ([], nil) }
-            do {
-                let results = try await executeWikipediaSearch(
-                    query: query,
-                    language: language,
-                    limit: maxWikipediaResults,
-                    userQuery: query,
-                    wikipediaSource: wikipediaSource
-                )
-                return (results, nil)
-            } catch {
-                return ([], error)
+            if useWikipedia {
+                group.addTask {
+                    do {
+                        let results = try await self.executeWikipediaSearch(
+                            query: query,
+                            language: language,
+                            limit: maxWikipediaResults,
+                            userQuery: query,
+                            wikipediaSource: wikipediaSource
+                        )
+                        return (true, results, nil)
+                    } catch {
+                        return (true, [], error)
+                    }
+                }
             }
-        }()
 
-        let (duckDuckGoResults, duckDuckGoError) = await duckDuckGoOutcome
-        let (wikipediaResults, wikipediaError) = await wikipediaOutcome
+            for await (isWiki, results, error) in group {
+                if isWiki {
+                    wikipediaResults = results
+                    wikipediaError = error
+                } else {
+                    duckDuckGoResults = results
+                    duckDuckGoError = error
+                }
+                if !results.isEmpty, let onPartialResults {
+                    let partialMerged = mergeInterleavedDeduplicatedResults(
+                        [duckDuckGoResults, wikipediaResults],
+                        mergedLimit: totalMergedLimit
+                    )
+                    if !partialMerged.isEmpty {
+                        onPartialResults(partialMerged)
+                    }
+                }
+            }
+        }
 
         if let duckDuckGoError {
             debugLog("DuckDuckGo search failed for query=\(query): \(duckDuckGoError.localizedDescription)")
@@ -566,7 +599,6 @@ class WebSearchService: ObservableObject {
             debugLog("Wikipedia search failed for query=\(query): \(wikipediaError.localizedDescription)")
         }
 
-        let totalMergedLimit = (useDuckDuckGo ? effectiveDDGLimit : 0) + (useWikipedia ? maxWikipediaResults : 0)
         let mergedProviders = mergeInterleavedDeduplicatedResults(
             [duckDuckGoResults, wikipediaResults],
             mergedLimit: totalMergedLimit

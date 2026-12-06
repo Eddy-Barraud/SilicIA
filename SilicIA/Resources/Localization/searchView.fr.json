@@ -19,7 +19,7 @@
   "search.result.matchScoreAccessibility": "Pertinence pour la réponse : %d %%",
   "search.summary.hide": "Masquer le résumé",
   "search.summary.show": "Afficher le résumé IA",
-  "search.summary.timeToFirst": "Première réponse en: %.1f s",
+  "search.summary.timeToFirst": "Premier token en : %.1f s",
   "search.summary.generatedIn": "Généré en %.1f s",
   "search.webPage.openPage": "Ouvrir la page",
   "search.webPage.generatingSummary": "Résumé en cours...",

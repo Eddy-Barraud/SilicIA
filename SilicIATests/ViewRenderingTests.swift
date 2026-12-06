@@ -35,12 +35,13 @@ final class ViewRenderingTests: XCTestCase {
     /// real assertion.
     private func assertRenders<V: View>(
         _ view: V,
+        size: NSSize = NSSize(width: 420, height: 840),
         file: StaticString = #filePath,
         line: UInt = #line
     ) {
         let host = NSHostingController(rootView: view)
         let rootView = host.view              // forces loadView → body evaluation
-        rootView.frame = NSRect(x: 0, y: 0, width: 420, height: 840)
+        rootView.frame = NSRect(origin: .zero, size: size)
         rootView.layoutSubtreeIfNeeded()
         XCTAssertNotNil(rootView, file: file, line: line)
     }
@@ -130,6 +131,39 @@ final class ViewRenderingTests: XCTestCase {
                 .modelContainer(container)
             )
         }
+    }
+
+    func testMacOSLandscapeThresholdAndSearchViewRendering() throws {
+        XCTAssertEqual(SearchView.maxCenteredControlWidth, 900)
+        XCTAssertFalse(SearchView.isMacOSLandscapeLayout(forWidth: 899))
+        XCTAssertFalse(SearchView.isMacOSLandscapeLayout(forWidth: 900))
+        XCTAssertTrue(SearchView.isMacOSLandscapeLayout(forWidth: 901))
+        XCTAssertTrue(SearchView.isMacOSLandscapeLayout(forWidth: 1200))
+
+        let container = try makeContainer()
+        assertRenders(
+            SearchView(chatService: ChatService())
+                .modelContainer(container),
+            size: NSSize(width: 420, height: 840)
+        )
+        assertRenders(
+            SearchView(chatService: ChatService())
+                .modelContainer(container),
+            size: NSSize(width: 1100, height: 840)
+        )
+        assertRenders(SearchResultPlaceholderCard(), size: NSSize(width: 340, height: 140))
+        assertRenders(SummaryAnswerPlaceholder(), size: NSSize(width: 500, height: 100))
+        assertRenders(
+            SearchResultCard(
+                result: SearchResult(
+                    title: "Swift Concurrency",
+                    url: "https://developer.apple.com/swift",
+                    snippet: "Structured concurrency in Swift."
+                ),
+                matchingScore: nil
+            ),
+            size: NSSize(width: 340, height: 140)
+        )
     }
 }
 #endif

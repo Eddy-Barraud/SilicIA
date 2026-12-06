@@ -1,24 +1,24 @@
-# Graph Report - SilicIA  (2026-12-05)
+# Graph Report - SilicIA  (2026-12-06)
 
 ## Corpus Check
-- 121 files · ~122,737 words
+- 121 files · ~123,542 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 15 file(s) not represented in the graph (top: (none) 5, .entitlements 3, .plist 2)
 
 ## Summary
-- 1599 nodes · 3934 edges · 105 communities (62 shown, 43 thin omitted)
-- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 235 edges (avg confidence: 0.85)
+- 1615 nodes · 3972 edges · 103 communities (56 shown, 47 thin omitted)
+- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 242 edges (avg confidence: 0.85)
 - Token cost: 28,277 input · 3,500 output
 
 ## Graph Freshness
-- Built from commit: `52ebe96f`
+- Built from commit: `c6645fe9`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - String
 - ChatService
-- TokenBudgeting
+- AIService
 - ReaderHTMLWebViewRepresentable
 - ChatView
 - WebScrapingService
@@ -38,7 +38,7 @@
 - steps
 - CalculatorTool
 - Foundation
-- AIService
+- SearchResult
 - SilicIA
 - SearchView.swift
 - DroppedFileStore
@@ -47,36 +47,35 @@
 - .loadPrompt
 - LocalizationService
 - AppSettings
-- WikipediaSource
 - CodingKeys
-- ModelLanguage
+- WebSearchService.swift
 - DynamicSessionCoordinator
 - OpenSilicIASearchIntent
 - GraphEdge
 - .acquireSession
-- XCTestCase
+- ModelLanguage
 - WebSearchService
 - DateTimeTool
 - ToolTranscriptRecorder
 - .check
-- SilicIA Assistant
 - MarkdownBlock
+- SourceFunnel
 - RAGSearchTool
 - SharedTopBarView
 - ContextSourceKind
-- StreamingLaTeXText
+- SwiftUI
 - DebugRAGStorage
-- SearchResult
+- AppSettingsStoreTests
 - bug_report.md
 - github-helper.sh
 - pull_request_template.md
-- AppSettingsStoreTests
+- SwiftUI
 - MessageBubbleGlass
-- WebSearchService.swift
+- .testToolKitAssemblyAndSourceActivationMatrix
 - feature_request.md
-- ChatService.swift
-- TokenBudgetSliderView
-- .testMainViewsRenderWithoutCrashing
+- NSItemProvider
+- StreamingLaTeXText
+- .assemble
 - convert.sh
 - build.sh
 - build-and-run.sh
@@ -85,79 +84,77 @@
 - Token Budgeting Engine
 - Dynamic workflows with `run_workflow`
 - View
-- SwiftUI
-- ModelLanguage
+- ChatService.swift
 - ContentView
-- Coordinator
-- WebScrapingService.swift
-- SourceToggleButtons
-- ModelAvailabilityNotice
-- Local Processing Guarantee
-- SharedSettingsView
+- String
+- ModelAnsweringTests
+- TokenBudgetSliderView
 - run_graph_gen.sh
-- WebSearchServiceTests
-- Duration
 
 ## God Nodes (most connected - your core abstractions)
-1. `ModelLanguage` - 88 edges
-2. `ChatService` - 88 edges
-3. `ChatView` - 71 edges
-4. `SearchView` - 66 edges
+1. `ChatService` - 89 edges
+2. `ModelLanguage` - 88 edges
+3. `SearchView` - 73 edges
+4. `ChatView` - 71 edges
 5. `WebSearchService` - 57 edges
 6. `RAGContextService` - 52 edges
 7. `AppSettings` - 47 edges
 8. `AIService` - 42 edges
 9. `WebScrapingService` - 41 edges
-10. `SearchResult` - 35 edges
+10. `SearchResult` - 37 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `SilicIATests Suite` --references--> `WebSearchServiceTests`  [INFERRED]
+  BUILDING.md → SilicIATests/WebSearchServiceTests.swift
 - `Calling tools from the script` --references--> `ToolError`  [INFERRED]
   skills/system/run-workflow/SKILL.md → SilicIA/Services/Tools/ToolCallGovernor.swift
 - `Multi-Language UI & Prompts` --implements--> `ModelLanguage`  [EXTRACTED]
   README.md → SilicIA/Models/AppSettings.swift
-- `Local Processing Guarantee` --rationale_for--> `AIService`  [INFERRED]
-  Privacy.md → SilicIA/Services/AIService.swift
-- `SilicIATests Suite` --references--> `WebSearchServiceTests`  [INFERRED]
-  BUILDING.md → SilicIATests/WebSearchServiceTests.swift
 - `SilicIA Brand Identity & Icon Assets` --references--> `SilicIA Assistant`  [INFERRED]
   logo/appicon_big.png → README.md
+- `Math & Factorial UI Rendering` --conceptually_related_to--> `SilicIA Assistant`  [INFERRED]
+  Screenshots/Factorial.png → README.md
 
 ## Import Cycles
 - None detected.
 
-## Communities (105 total, 43 thin omitted)
+## Communities (103 total, 47 thin omitted)
 
 ### Community 0 - "String"
 Cohesion: 0.09
-Nodes (15): Accelerate, RAG Retrieval Pipeline, MarkdownSegment, prose, table, QueryTermData, RAGChunk, RAGChunker (+7 more)
+Nodes (14): Accelerate, MarkdownSegment, prose, table, QueryTermData, RAGChunk, RAGChunker, RAGCitationFormatter (+6 more)
 
 ### Community 1 - "ChatService"
 Cohesion: 0.07
 Nodes (12): SwiftData Chat Persistence, .body, Conversation, Message, Search Tool Calling Definition, ChatMessage, ChatService, PDFPageBatch (+4 more)
 
+### Community 2 - "AIService"
+Cohesion: 0.07
+Nodes (21): Local Processing Guarantee, SilicIA Privacy Policy, On-Device LLM (Apple Intelligence), RAG Retrieval Pipeline, Local LLM Chat Showcase, Privacy Feature Showcase, AIService, TimingMetric (+13 more)
+
 ### Community 3 - "ReaderHTMLWebViewRepresentable"
-Cohesion: 0.21
-Nodes (3): NonScrollingWKWebView, .body, ReaderHTMLWebViewRepresentable
+Cohesion: 0.11
+Nodes (3): NonScrollingWKWebView, ReaderHTMLWebViewRepresentable, Coordinator
 
 ### Community 4 - "ChatView"
-Cohesion: 0.08
-Nodes (19): ChatView, .attachmentMenu, .body, .chatHeaderView, .composerView, .effectiveIsWebSearchEnabled, .effectiveUseDuckDuckGo, .effectiveUseWikipedia (+11 more)
+Cohesion: 0.07
+Nodes (26): ChatView, .attachmentMenu, .body, .chatHeaderView, .composerView, .effectiveIsWebSearchEnabled, .effectiveUseDuckDuckGo, .effectiveUseWikipedia (+18 more)
 
 ### Community 5 - "WebScrapingService"
 Cohesion: 0.08
 Nodes (13): HTMLSanitizer, HTMLConversionError, conversionFailed, emptyContent, .errorDescription, excessiveDOMDepth, excessiveElementCount, inputTooLarge (+5 more)
 
 ### Community 6 - "Sendable"
-Cohesion: 0.07
-Nodes (14): ArticleRowProjection, ImageAnalysisResult, .isEmpty, ImageAnalysisService, LayoutObservation, PDFPageAnalysisResult, .isEmpty, WikipediaQueryCleaner (+6 more)
+Cohesion: 0.11
+Nodes (9): ImageIO, ArticleRowProjection, ImageAnalysisResult, .isEmpty, ImageAnalysisService, LayoutObservation, PDFPageAnalysisResult, .isEmpty (+1 more)
 
 ### Community 7 - "ContentView"
-Cohesion: 0.13
-Nodes (14): FoundationModelAvailability, Reason, deviceNotEligible, .isUserFixable, modelNotReady, notEnabled, other, .stringValue (+6 more)
+Cohesion: 0.10
+Nodes (17): FoundationModelAvailability, Reason, deviceNotEligible, .isUserFixable, modelNotReady, notEnabled, other, .stringValue (+9 more)
 
 ### Community 8 - "SearchView"
-Cohesion: 0.09
-Nodes (18): Search Prompt Instructions, SearchView, .body, .chatButtonTitle, .defaultScrapingCharactersFromContextTokens, .effectiveContextTokens, .emptyStateView, .exampleQueryChips (+10 more)
+Cohesion: 0.08
+Nodes (21): Search Prompt Instructions, SearchView, .body, .chatButtonTitle, .defaultScrapingCharactersFromContextTokens, .effectiveContextTokens, .emptyStateView, .exampleQueryChips (+13 more)
 
 ### Community 9 - "ModelOutputLaTeXSanitizer"
 Cohesion: 0.21
@@ -172,8 +169,8 @@ Cohesion: 0.07
 Nodes (26): GitHub Automation & CI, env, runs-on, steps, CODE_SIGN_IDENTITY, CODE_SIGNING_ALLOWED, CODE_SIGNING_REQUIRED, DEVELOPMENT_TEAM (+18 more)
 
 ### Community 14 - "SourceFunnel"
-Cohesion: 0.10
-Nodes (16): Arguments, SearchSourcesTool, SingleQueryArguments, WebOnlyArguments, WebOnlySingleQueryArguments, WebSourcesTool, WikiFastArguments, WikiFastOnlyArguments (+8 more)
+Cohesion: 0.14
+Nodes (15): Arguments, SearchSourcesTool, SingleQueryArguments, WebOnlyArguments, WebOnlySingleQueryArguments, WebSourcesTool, WikiFastArguments, WikiFastOnlyArguments (+7 more)
 
 ### Community 15 - "env"
 Cohesion: 0.08
@@ -188,120 +185,108 @@ Cohesion: 0.15
 Nodes (3): Coordinator, KeyboardDismissTapOverlay, WindowTrackingView
 
 ### Community 18 - "ToolCallGovernor"
-Cohesion: 0.15
-Nodes (13): Decision, allow, .description, duplicate, .refusalMessage, toolBudgetReached, totalBudgetReached, ToolCallGovernor (+5 more)
+Cohesion: 0.23
+Nodes (8): Decision, allow, .description, duplicate, .refusalMessage, toolBudgetReached, totalBudgetReached, ToolCallGovernor
 
 ### Community 19 - "steps"
 Cohesion: 0.08
 Nodes (23): env, runs-on, steps, CODE_SIGN_IDENTITY, CODE_SIGNING_ALLOWED, CODE_SIGNING_REQUIRED, DEVELOPMENT_TEAM, jobs (+15 more)
 
 ### Community 21 - "Foundation"
-Cohesion: 0.18
-Nodes (5): Combine, Foundation, FoundationModels, Observation, StoreKit
+Cohesion: 0.19
+Nodes (5): Combine, Foundation, FoundationModels, os, StoreKit
+
+### Community 22 - "SearchResult"
+Cohesion: 0.23
+Nodes (4): SearchResponse, SearchResult, WikiFastArticle, .searchResultCardsContent
+
+### Community 23 - "SilicIA"
+Cohesion: 0.15
+Nodes (7): SilicIA, DocumentContextTests, LocalizationTests, .service, SanitizerTests, ToolCallingPromptTests, XCTest
 
 ### Community 24 - "SearchView.swift"
-Cohesion: 0.31
-Nodes (4): SearchResultCard, .body, .isWebSummariesEnabled, .resultsView
+Cohesion: 0.24
+Nodes (7): SafariServices, FeatureRow, .body, SearchResultCard, .body, .isWebSummariesEnabled, WebKit
 
 ### Community 25 - "DroppedFileStore"
-Cohesion: 0.06
-Nodes (13): PDF Analysis & Grounding, PDF Context & Citation Showcase, DroppedFileStore, .storageDirectory, DroppedImageStore, .storageDirectory, DroppedPDFStore, .storageDirectory (+5 more)
+Cohesion: 0.08
+Nodes (9): PDF Analysis & Grounding, PDF Context & Citation Showcase, DroppedFileStore, .storageDirectory, DroppedPDFStore, .storageDirectory, ConversationsListView, .body (+1 more)
 
 ### Community 26 - "PurchaseManager"
 Cohesion: 0.05
 Nodes (11): Entitlements, .canAttachDocuments, .canExceedFreeOutputTokens, .canUseMultipleWebSourcesPerProvider, .hasPremiumAccess, FoundingUserStore, PurchaseManager, AppDelegate (+3 more)
 
 ### Community 27 - "Sendable"
-Cohesion: 0.12
-Nodes (13): os, BenchmarkSummary, ChunkExtractionReport, ChunkGraph, ExtractedTriple, GraphEdge, GraphGenBenchmarkMain, GraphPDFRenderer (+5 more)
+Cohesion: 0.10
+Nodes (15): WikipediaQueryCleaner, BenchmarkSummary, ChunkExtractionReport, ChunkGraph, Duration, .secondsValue, ExtractedTriple, GraphEdge (+7 more)
 
 ### Community 28 - ".loadPrompt"
-Cohesion: 0.14
-Nodes (9): System Prompt Framework, BundleToken, PromptLoader, Configuration, ToolCallingTone, chat, search, ToolKit (+1 more)
-
-### Community 29 - "LocalizationService"
 Cohesion: 0.18
-Nodes (4): Multi-Language UI & Prompts, LocalizationService, LocalizationTests, .service
+Nodes (8): System Prompt Framework, BundleToken, PromptLoader, ToolCallingTone, chat, search, ToolKit, PromptLoaderTests
 
 ### Community 30 - "AppSettings"
-Cohesion: 0.10
-Nodes (13): AppSettings, .effectiveMaxSearchResults, .isFastInternetSearchEnabled, .isOffline, .isReaderViewAndSummaryEnabled, .isWebSummariesEnabled, .maxDuckDuckGoResults, .maxSearchResults (+5 more)
-
-### Community 31 - "WikipediaSource"
-Cohesion: 0.34
-Nodes (3): WikipediaSource, online, wikiFast
+Cohesion: 0.09
+Nodes (14): AppSettings, .effectiveMaxSearchResults, .isFastInternetSearchEnabled, .isOffline, .isReaderViewAndSummaryEnabled, .isWebSummariesEnabled, .maxDuckDuckGoResults, .maxSearchResults (+6 more)
 
 ### Community 32 - "CodingKeys"
 Cohesion: 0.11
 Nodes (17): CodingKeys, isReaderViewAndSummaryEnabled, isWebSummariesEnabled, language, maxContextTokens, maxDuckDuckGoResults, maxResponseTokens, maxWikipediaResults (+9 more)
 
-### Community 33 - "ModelLanguage"
-Cohesion: 0.16
-Nodes (11): OutputProfile, .reasoningLevel, OutputProfileKind, concise, detailed, .implicitContextCharacters, .implicitContextTokens, .implicitResponseTokens (+3 more)
+### Community 33 - "WebSearchService.swift"
+Cohesion: 0.19
+Nodes (10): SearchError, botChallengeDetected, .errorDescription, invalidResponse, invalidURL, networkError, parsingFailed, WikipediaSearchFallbackPage (+2 more)
 
 ### Community 34 - "DynamicSessionCoordinator"
-Cohesion: 0.20
-Nodes (3): .settings, DynamicSessionCoordinator, .currentSnapshot
+Cohesion: 0.14
+Nodes (8): DynamicSessionCoordinator, .currentSnapshot, DynamicSessionMode, chat, chatFallback, searchQueryGeneration, searchSummary, webPageSummary
 
 ### Community 35 - "OpenSilicIASearchIntent"
 Cohesion: 0.17
 Nodes (4): AppIntents, SilicIAAppShortcuts, .appShortcuts, OpenSilicIASearchIntent
 
 ### Community 36 - "GraphEdge"
-Cohesion: 0.19
-Nodes (8): FilePickerKind, .allowedContentTypes, image, pdf, ChunkGraph, ExtractedTriple, GraphEdge, KnowledgeGraphBuilder
+Cohesion: 0.36
+Nodes (4): ChunkGraph, ExtractedTriple, GraphEdge, KnowledgeGraphBuilder
 
 ### Community 37 - ".acquireSession"
-Cohesion: 0.13
-Nodes (14): DynamicSessionMode, chat, chatFallback, searchQueryGeneration, searchSummary, webPageSummary, DynamicSessionStateStore, .current (+6 more)
+Cohesion: 0.17
+Nodes (8): DynamicSessionStateStore, .current, PrewarmKey, SilicIADynamicInstructions, .body, SilicIADynamicProfile, .body, Snapshot
 
-### Community 38 - "XCTestCase"
-Cohesion: 0.20
-Nodes (4): DocumentContextTests, ModelAnsweringTests, SanitizerTests, ToolCallingPromptTests
+### Community 38 - "ModelLanguage"
+Cohesion: 0.22
+Nodes (6): ModelLanguage, .code, english, french, .nlLanguage, spanish
 
 ### Community 39 - "WebSearchService"
-Cohesion: 0.11
+Cohesion: 0.12
 Nodes (4): Dual Web Search Architecture, Dual Web Search Showcase, WebSearchService, .userAgent
 
 ### Community 40 - "DateTimeTool"
 Cohesion: 0.29
 Nodes (6): Arguments, DateTimeTool, Mode, both, dateOnly, timeOnly
 
-### Community 42 - ".check"
-Cohesion: 0.18
-Nodes (4): PlatformClipboard, CitationLink, .searchBarView, .summaryCard
-
-### Community 43 - "SilicIA Assistant"
-Cohesion: 0.25
-Nodes (7): App Store Short Description, Build & Tooling Configuration, Build Scripts (scripts/build.sh), Contributing Guidelines, SilicIA Brand Identity & Icon Assets, SilicIA Assistant, Math & Factorial UI Rendering
-
-### Community 44 - "MarkdownBlock"
+### Community 43 - "MarkdownBlock"
 Cohesion: 0.18
 Nodes (10): MarkdownBlock, code, heading, horizontalRule, .id, orderedList, paragraph, quote (+2 more)
 
-### Community 45 - "RAGSearchTool"
-Cohesion: 0.28
-Nodes (3): Arguments, RAGSearchTool, ToolKitTests
+### Community 44 - "SourceFunnel"
+Cohesion: 0.11
+Nodes (7): SilicIATests Suite, NaturalLanguage, WikipediaSource, online, wikiFast, SourceFunnel, WebSearchServiceTests
 
 ### Community 46 - "SharedTopBarView"
-Cohesion: 0.32
+Cohesion: 0.38
 Nodes (3): SharedTopBarView, .body, .settings
 
 ### Community 47 - "ContextSourceKind"
-Cohesion: 0.20
-Nodes (8): NaturalLanguage, ContextSourceKind, .displayName, .id, offline, .systemImage, web, wiki
+Cohesion: 0.14
+Nodes (12): Observation, ContextSourceKind, .displayName, .id, offline, .systemImage, web, wiki (+4 more)
 
-### Community 48 - "StreamingLaTeXText"
+### Community 48 - "SwiftUI"
 Cohesion: 0.25
-Nodes (4): LaTeXSwiftUI, MarkdownBlockParser, StreamingLaTeXText, .foreground
+Nodes (5): MatchScoreBadge, .body, .clampedPercent, .displayPercent, .progress
 
 ### Community 49 - "DebugRAGStorage"
 Cohesion: 0.20
 Nodes (5): DebugRAGStorage, .debugRootDirectory, .promptsDirectory, .rankedChunksDirectory, .webpagesDirectory
-
-### Community 51 - "SearchResult"
-Cohesion: 0.24
-Nodes (3): SearchResponse, SearchResult, WikiFastArticle
 
 ### Community 52 - "bug_report.md"
 Cohesion: 0.22
@@ -315,85 +300,69 @@ Nodes (6): check_build_status(), check_repo_stats(), create_feature_branch(), pr
 Cohesion: 0.22
 Nodes (8): Additional Notes, Changes Made, Checklist, Description, Related Issues, Screenshots (if applicable), Testing, Type of Change
 
+### Community 55 - "SwiftUI"
+Cohesion: 0.12
+Nodes (11): App Store Short Description, AppKit, Build & Tooling Configuration, Build Scripts (scripts/build.sh), Contributing Guidelines, SilicIA Brand Identity & Icon Assets, SilicIA Assistant, Math & Factorial UI Rendering (+3 more)
+
 ### Community 56 - "MessageBubbleGlass"
 Cohesion: 0.18
 Nodes (6): MessageBubbleGlass, PlatformColors, .controlBackground, .textBackground, Color, .platformWindowBackground
-
-### Community 57 - "WebSearchService.swift"
-Cohesion: 0.19
-Nodes (10): SearchError, botChallengeDetected, .errorDescription, invalidResponse, invalidURL, networkError, parsingFailed, WikipediaSearchFallbackPage (+2 more)
 
 ### Community 58 - "feature_request.md"
 Cohesion: 0.40
 Nodes (4): Additional Context, Describe Alternatives You've Considered, Describe the Solution You'd Like, Is Your Feature Request Related to a Problem?
 
-### Community 59 - "ChatService.swift"
-Cohesion: 0.43
-Nodes (4): CoreGraphics, ImageIO, PDFKit, Vision
+### Community 60 - "NSItemProvider"
+Cohesion: 0.15
+Nodes (4): DroppedImageStore, .storageDirectory, DroppedTextFileStore, .storageDirectory
 
-### Community 61 - "TokenBudgetSliderView"
+### Community 61 - "StreamingLaTeXText"
 Cohesion: 0.25
-Nodes (6): TokenBudgetSliderView, .body, .estimatedContextWords, .estimatedOutputWords, .outputProfile, .profileBadgeColor
+Nodes (4): LaTeXSwiftUI, MarkdownBlockParser, StreamingLaTeXText, .foreground
 
 ### Community 69 - "Dynamic workflows with `run_workflow`"
-Cohesion: 0.20
-Nodes (9): Agents that keep their context, Behavior to know, Calling tools from the script, Dynamic workflows with `run_workflow`, Example, Primitives, Reading earlier conversation steps, Script rules (+1 more)
+Cohesion: 0.12
+Nodes (14): ToolError, duplicate, .errorDescription, toolBudgetReached, totalBudgetReached, Agents that keep their context, Behavior to know, Calling tools from the script (+6 more)
 
 ### Community 70 - "View"
-Cohesion: 0.27
-Nodes (3): View, FeatureRow, .body
-
-### Community 71 - "SwiftUI"
-Cohesion: 0.21
-Nodes (8): AppKit, SafariServices, NetworkConstants, SwiftData, SwiftUI, UIKit, UniformTypeIdentifiers, WebKit
-
-### Community 74 - "ModelLanguage"
 Cohesion: 0.22
-Nodes (6): ModelLanguage, .code, english, french, .nlLanguage, spanish
+Nodes (5): View, SearchResultPlaceholderCard, .body, SummaryAnswerPlaceholder, .body
+
+### Community 71 - "ChatService.swift"
+Cohesion: 0.13
+Nodes (10): CoreGraphics, HTMLToMarkdown, PDFKit, URL Context Extraction, Reeeed, Multi-Context Chat Showcase, NetworkConstants, UIKit (+2 more)
 
 ### Community 75 - "ContentView"
-Cohesion: 0.20
-Nodes (8): ContentView, AppTab, chat, .id, searchAssist, .language, .selectedTab, .selectedTabBinding
+Cohesion: 0.13
+Nodes (9): ContentView, AppTab, chat, .id, searchAssist, .language, .selectedTab, .selectedTabBinding (+1 more)
 
-### Community 78 - "WebScrapingService.swift"
-Cohesion: 0.40
-Nodes (4): HTMLToMarkdown, URL Context Extraction, Reeeed, Multi-Context Chat Showcase
+### Community 77 - "String"
+Cohesion: 0.27
+Nodes (4): ReaderHTMLWebView, .body, CitationLink, .webPageReaderContent
 
-### Community 88 - "SourceToggleButtons"
-Cohesion: 0.33
-Nodes (4): AppSettingsStore, SourceToggleButtons, .body, .isCompact
-
-### Community 89 - "ModelAvailabilityNotice"
-Cohesion: 0.33
-Nodes (3): ModelAvailabilityNotice, .body, .iconName
-
-### Community 90 - "Local Processing Guarantee"
-Cohesion: 0.40
-Nodes (5): Local Processing Guarantee, SilicIA Privacy Policy, On-Device LLM (Apple Intelligence), Local LLM Chat Showcase, Privacy Feature Showcase
-
-### Community 91 - "SharedSettingsView"
-Cohesion: 0.22
-Nodes (7): ChatViewMode, full, pdfTalkme, SharedSettingsView, .body, .settings, .settingsPanel
+### Community 88 - "TokenBudgetSliderView"
+Cohesion: 0.15
+Nodes (10): SharedSettingsView, .body, .settings, .settingsPanel, TokenBudgetSliderView, .body, .estimatedContextWords, .estimatedOutputWords (+2 more)
 
 ## Knowledge Gaps
-- **191 isolated node(s):** `searchAssist`, `chat`, `.id`, `.language`, `.selectedTabBinding` (+186 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 490 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **43 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **195 isolated node(s):** `.userAgent`, `invalidURL`, `invalidResponse`, `parsingFailed`, `networkError` (+190 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 497 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **47 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `ModelLanguage` connect `ModelLanguage` to `String`, `ChatService`, `TokenBudgeting`, `ChatView`, `Sendable`, `ContentView`, `SourceFunnel`, `AIService`, `SearchView.swift`, `DroppedFileStore`, `.loadPrompt`, `LocalizationService`, `AppSettings`, `WikipediaSource`, `ModelLanguage`, `WebSearchService`, `DateTimeTool`, `RAGSearchTool`, `ContextSourceKind`, `SearchResult`, `TokenBudgetSliderView`, `ContentView`, `ModelAvailabilityNotice`?**
-  _High betweenness centrality (0.149) - this node is a cross-community bridge._
-- **Are the 9 inferred relationships involving `ChatService` (e.g. with `ContentView` and `Search Tool Calling Definition`) actually correct?**
-  _`ChatService` has 9 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `searchAssist`, `chat`, `.id` to the rest of the system?**
-  _191 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Why does `ChatService` connect `ChatService` to `String`, `AIService`, `ChatView`, `WebScrapingService`, `ChatService.swift`, `WebSearchService`, `SearchView`, `ContentView`, `ModelAnsweringTests`, `PurchaseManager`?**
+  _High betweenness centrality (0.130) - this node is a cross-community bridge._
+- **Are the 10 inferred relationships involving `ChatService` (e.g. with `ContentView` and `Search Tool Calling Definition`) actually correct?**
+  _`ChatService` has 10 INFERRED edges - model-reasoned connections that need verification._
+- **What connects `.userAgent`, `invalidURL`, `invalidResponse` to the rest of the system?**
+  _195 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `String` be split into smaller, more focused modules?**
-  _Cohesion score 0.08508891928864569 - nodes in this community are weakly interconnected._
-- **Why does `ChatService` connect `ChatService` to `String`, `ChatView`, `WebScrapingService`, `XCTestCase`, `WebSearchService`, `SearchView`, `ContentView`, `Coordinator`, `PurchaseManager`, `ChatService.swift`, `.testMainViewsRenderWithoutCrashing`?**
-  _High betweenness centrality (0.114) - this node is a cross-community bridge._
-- **Are the 2 inferred relationships involving `ChatView` (e.g. with `.body` and `.testMainViewsRenderWithoutCrashing()`) actually correct?**
-  _`ChatView` has 2 INFERRED edges - model-reasoned connections that need verification._
+  _Cohesion score 0.08683473389355742 - nodes in this community are weakly interconnected._
+- **Why does `ModelLanguage` connect `ModelLanguage` to `String`, `ChatService`, `AIService`, `ChatView`, `ContentView`, `SourceFunnel`, `SearchResult`, `SilicIA`, `SearchView.swift`, `DroppedFileStore`, `Sendable`, `.loadPrompt`, `LocalizationService`, `AppSettings`, `.search`, `WebSearchService`, `DateTimeTool`, `SourceFunnel`, `RAGSearchTool`, `SwiftUI`, `.assemble`, `ContentView`, `TokenBudgetSliderView`?**
+  _High betweenness centrality (0.130) - this node is a cross-community bridge._
+- **Are the 5 inferred relationships involving `SearchView` (e.g. with `.body` and `Search Prompt Instructions`) actually correct?**
+  _`SearchView` has 5 INFERRED edges - model-reasoned connections that need verification._
 - **Should `ChatService` be split into smaller, more focused modules?**
-  _Cohesion score 0.07069320521619767 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.07223001402524544 - nodes in this community are weakly interconnected._

@@ -192,27 +192,27 @@
     "semantic_hash": ""
   },
   "SilicIA/Resources/Localization/searchView.en.json": {
-    "mtime": 1794414611.797838,
-    "seen": 1794414621.704591,
-    "ast_hash": "12cb24a644c1d64cc4e1be5935a1763b",
+    "mtime": 1796498342.4070892,
+    "seen": 1796498398.620882,
+    "ast_hash": "34fde95b3602c896f303ef64cd0bb8e7",
     "semantic_hash": ""
   },
   "SilicIA/Resources/Localization/searchView.es.json": {
-    "mtime": 1794414611.7979984,
-    "seen": 1794414621.704592,
-    "ast_hash": "41b872f98b2704d1500e9135f6b760ed",
+    "mtime": 1796498342.4314396,
+    "seen": 1796498398.620883,
+    "ast_hash": "68081381e27dfa9342cd5a70dfff3cac",
     "semantic_hash": ""
   },
   "SilicIA/Resources/Localization/searchView.fr.json": {
-    "mtime": 1794414611.7981274,
-    "seen": 1794414621.704592,
-    "ast_hash": "347980ccae0eccd94e498fc018a21379",
+    "mtime": 1796498342.4181106,
+    "seen": 1796498398.620883,
+    "ast_hash": "e2884fcb71c3cdb770d523ada299b054",
     "semantic_hash": ""
   },
   "SilicIA/Services/AIService.swift": {
-    "mtime": 1796496810.1220224,
-    "seen": 1796496992.215074,
-    "ast_hash": "1f92c000ef022ef652ef883cd2f58129",
+    "mtime": 1796498342.4476354,
+    "seen": 1796498398.620884,
+    "ast_hash": "cf1a5c2260ba2db1fdb126c05950a6b4",
     "semantic_hash": ""
   },
   "SilicIA/Services/ChatService.swift": {
@@ -390,9 +390,9 @@
     "semantic_hash": ""
   },
   "SilicIA/Services/WebSearchService.swift": {
-    "mtime": 1796496810.106699,
-    "seen": 1796496992.215094,
-    "ast_hash": "5b0d8689e8b6c9d4ea5b6942144cf38f",
+    "mtime": 1796517014.392569,
+    "seen": 1796517103.353451,
+    "ast_hash": "30ce5c784a78a131ed4e8dc1c697d76e",
     "semantic_hash": ""
   },
   "SilicIA/Services/WikipediaQueryCleaner.swift": {
@@ -468,9 +468,9 @@
     "semantic_hash": ""
   },
   "SilicIA/Views/SearchView.swift": {
-    "mtime": 1796496810.1288023,
-    "seen": 1796496992.215102,
-    "ast_hash": "a6480ba0cd8f59b64fda1fae33a6ef13",
+    "mtime": 1796517043.1361055,
+    "seen": 1796517103.353459,
+    "ast_hash": "fc1147608db6ea4f388b30466dc80a7a",
     "semantic_hash": ""
   },
   "SilicIA/Views/SharedSettingsView.swift": {
@@ -582,15 +582,15 @@
     "semantic_hash": ""
   },
   "SilicIATests/ViewRenderingTests.swift": {
-    "mtime": 1796496848.2370708,
-    "seen": 1796496992.215115,
-    "ast_hash": "8c1b9a5b8790fad00c648993368793f7",
+    "mtime": 1796517053.618162,
+    "seen": 1796517103.353472,
+    "ast_hash": "52b627f9b0ddfbcefd7806b14a12e57f",
     "semantic_hash": ""
   },
   "SilicIATests/WebSearchServiceTests.swift": {
-    "mtime": 1796496848.2268052,
-    "seen": 1796496992.215116,
-    "ast_hash": "9e282d6982ce9c9b52ecb32f6a1ee3fc",
+    "mtime": 1796517053.601835,
+    "seen": 1796517103.353472,
+    "ast_hash": "9687ffd9925ee7da177e9a563b7c495d",
     "semantic_hash": ""
   },
   "TestRAG/run.sh": {
