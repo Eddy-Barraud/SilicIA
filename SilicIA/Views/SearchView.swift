@@ -75,6 +75,11 @@ struct SearchView: View {
         settings.useDuckDuckGo || settings.useWikipedia
     }
 
+    /// True on the initial/reset screen before any search has been triggered.
+    private var isEmptySearchState: Bool {
+        !hasAttemptedSearch && !searchService.isSearching && searchResults.isEmpty && !hasToolDrivenSummary
+    }
+
     /// True when tool calling is on AND the user has run a search and the
     /// model is either still generating a tool-driven summary or has just
     /// finished one. Used by the body-level branch to keep the resultsView
@@ -292,10 +297,8 @@ struct SearchView: View {
                     headerView
 
                     // Content
-                    if searchService.isSearching || !searchResults.isEmpty || hasToolDrivenSummary {
+                    if isEmptySearchState || searchService.isSearching || !searchResults.isEmpty || hasToolDrivenSummary {
                         resultsView
-                    } else if !hasAttemptedSearch {
-                        welcomeView
                     } else {
                         emptyStateView
                     }
@@ -513,7 +516,7 @@ struct SearchView: View {
     // MARK: - Results View
     private var resultsView: some View {
         Group {
-            if isMacOSLandscape && !isNoAIMode && (!searchResults.isEmpty || (searchService.isSearching && expectsExternalSources)) {
+            if isMacOSLandscape && !isNoAIMode && (!searchResults.isEmpty || ((searchService.isSearching || isEmptySearchState) && expectsExternalSources)) {
                 HStack(alignment: .top, spacing: 0) {
                     // Left pane: fixed-width sources list
                     ScrollView {
@@ -536,19 +539,21 @@ struct SearchView: View {
                     // Right pane: flexible-width AI Summary
                     ScrollView {
                         VStack(alignment: .leading, spacing: 16) {
-                            if showingSummary {
+                            if isEmptySearchState || showingSummary {
                                 summaryCard
                             }
 
-                            Button(action: { toggleSummary() }) {
-                                HStack {
-                                    Image(systemName: showingSummary ? "eye.slash" : "sparkles")
-                                    Text(showingSummary ? L.t("search.summary.hide", language: settings.language) : L.t("search.summary.show", language: settings.language))
+                            if hasAttemptedSearch {
+                                Button(action: { toggleSummary() }) {
+                                    HStack {
+                                        Image(systemName: showingSummary ? "eye.slash" : "sparkles")
+                                        Text(showingSummary ? L.t("search.summary.hide", language: settings.language) : L.t("search.summary.show", language: settings.language))
+                                    }
+                                    .font(.subheadline)
+                                    .fontWeight(.medium)
                                 }
-                                .font(.subheadline)
-                                .fontWeight(.medium)
+                                .buttonStyle(.bordered)
                             }
-                            .buttonStyle(.bordered)
                         }
                         .padding()
                     }
@@ -559,22 +564,26 @@ struct SearchView: View {
                     VStack(spacing: 16) {
                         if !isNoAIMode {
                             // AI Summary
-                            if showingSummary {
+                            if isEmptySearchState || showingSummary {
                                 summaryCard
                             }
 
-                            // Toggle summary button
-                            Button(action: { toggleSummary() }) {
-                                HStack {
-                                    Image(systemName: showingSummary ? "eye.slash" : "sparkles")
-                                    Text(showingSummary ? L.t("search.summary.hide", language: settings.language) : L.t("search.summary.show", language: settings.language))
+                            if hasAttemptedSearch {
+                                // Toggle summary button
+                                Button(action: { toggleSummary() }) {
+                                    HStack {
+                                        Image(systemName: showingSummary ? "eye.slash" : "sparkles")
+                                        Text(showingSummary ? L.t("search.summary.hide", language: settings.language) : L.t("search.summary.show", language: settings.language))
+                                    }
+                                    .font(.subheadline)
+                                    .fontWeight(.medium)
                                 }
-                                .font(.subheadline)
-                                .fontWeight(.medium)
+                                .buttonStyle(.bordered)
                             }
-                            .buttonStyle(.bordered)
 
-                            Divider()
+                            if !searchResults.isEmpty || ((searchService.isSearching || isEmptySearchState) && expectsExternalSources) {
+                                Divider()
+                            }
                         }
 
                         searchResultCardsContent
@@ -603,11 +612,11 @@ struct SearchView: View {
                 }
             }
 
-            if searchService.isSearching && expectsExternalSources {
+            if (searchService.isSearching || isEmptySearchState) && expectsExternalSources {
                 let placeholderTarget = min(max(1, settings.effectiveMaxSearchResults), 5)
                 let remainingPlaceholders = max(0, placeholderTarget - searchResults.count)
                 ForEach(0..<remainingPlaceholders, id: \.self) { _ in
-                    SearchResultPlaceholderCard()
+                    SearchResultPlaceholderCard(isAnimating: searchService.isSearching)
                 }
             }
         }
@@ -627,7 +636,7 @@ struct SearchView: View {
 
                 Spacer()
 
-                if FoundationModelAvailability.check().isAvailable {
+                if !isEmptySearchState && FoundationModelAvailability.check().isAvailable {
                     Button {
                         let textToCopy = aiService.summary
                         guard !textToCopy.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
@@ -652,7 +661,32 @@ struct SearchView: View {
                 }
             }
 
-            if case .unavailable(let reason) = FoundationModelAvailability.check() {
+            if isEmptySearchState {
+                VStack(spacing: 16) {
+                    Image(systemName: "sparkle.magnifyingglass")
+                        .font(.system(size: 42, weight: .regular))
+                        .foregroundStyle(.tint)
+                        .padding(.top, 8)
+                        .accessibilityHidden(true)
+
+                    VStack(spacing: 6) {
+                        Text(L.t("search.welcome.title", language: settings.language))
+                            .font(.title2)
+                            .fontWeight(.semibold)
+                            .multilineTextAlignment(.center)
+
+                        Text(L.t("search.welcome.subtitle", language: settings.language))
+                            .font(.body)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+
+                    exampleQueryChips
+                        .padding(.top, 4)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+            } else if case .unavailable(let reason) = FoundationModelAvailability.check() {
                 ModelAvailabilityNotice(reason: reason, language: settings.language, drawBackground: false)
             } else {
                 VStack(alignment: .leading, spacing: 8) {
@@ -734,42 +768,6 @@ struct SearchView: View {
                 Text(L.t("search.loading.searching", language: settings.language))
                     .foregroundColor(.secondary)
             }
-            .padding()
-        }
-        .textSelection(.enabled)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    // MARK: - Welcome View
-    private var welcomeView: some View {
-        ScrollView {
-            VStack(spacing: 20) {
-                // Smaller hero icon — modern LLM apps lead with prompts,
-                // not visual filler. Keeps room for the example chips.
-                Image(systemName: "sparkle.magnifyingglass")
-                    .font(.system(size: 48, weight: .regular))
-                    .foregroundStyle(.tint)
-                    .padding(.top, 16)
-                    .accessibilityHidden(true)
-
-                VStack(spacing: 6) {
-                    Text(L.t("search.welcome.title", language: settings.language))
-                        .font(.title2)
-                        .fontWeight(.semibold)
-                        .multilineTextAlignment(.center)
-
-                    Text(L.t("search.welcome.subtitle", language: settings.language))
-                        .font(.body)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                }
-
-                // Example-query chips. Tap to drop the prompt into the
-                // search field; user can tweak it or hit Search.
-                exampleQueryChips
-                    .padding(.top, 8)
-            }
-            .frame(maxWidth: .infinity)
             .padding()
         }
         .textSelection(.enabled)
@@ -1790,8 +1788,9 @@ struct SearchResultCard: View {
 }
 
 // MARK: - Placeholders
-/// Skeleton placeholder matching `SearchResultCard` while search sources are being fetched.
+/// Skeleton placeholder matching `SearchResultCard` while search sources are idle or being fetched.
 struct SearchResultPlaceholderCard: View {
+    var isAnimating: Bool = true
     @State private var pulse = false
 
     var body: some View {
@@ -1824,9 +1823,16 @@ struct SearchResultPlaceholderCard: View {
                 .frame(width: 34, height: 34)
                 .padding(8)
         }
-        .opacity(pulse ? 0.45 : 0.95)
-        .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: pulse)
-        .onAppear { pulse = true }
+        .opacity(isAnimating ? (pulse ? 0.45 : 0.95) : 0.65)
+        .animation(
+            isAnimating ? .easeInOut(duration: 0.9).repeatForever(autoreverses: true) : nil,
+            value: pulse
+        )
+        .onAppear {
+            if isAnimating {
+                pulse = true
+            }
+        }
         .accessibilityHidden(true)
     }
 }

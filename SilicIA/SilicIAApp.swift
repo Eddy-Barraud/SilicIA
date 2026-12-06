@@ -29,6 +29,9 @@ struct SilicIAApp: App {
     }
     private static let sharedAppGroupIdentifier = "group.fr.trevalim.silicia.shared"
     private static let sharedInboxDirectoryName = "IncomingSharedFiles"
+    #if os(macOS)
+    static let defaultMacOSWindowSize = CGSize(width: 1100, height: 900)
+    #endif
 
     @State private var sharedURLs: [String] = []
     @State private var sharedPDFs: [URL] = []
@@ -89,7 +92,10 @@ struct SilicIAApp: App {
 #endif
         }
         #if os(macOS)
-            .defaultSize(width: 500, height: 900)
+            .defaultSize(
+                width: Self.defaultMacOSWindowSize.width,
+                height: Self.defaultMacOSWindowSize.height
+            )
         #endif
         .modelContainer(for: [Conversation.self, Message.self])
     }

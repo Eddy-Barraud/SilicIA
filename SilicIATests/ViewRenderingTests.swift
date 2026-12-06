@@ -139,6 +139,10 @@ final class ViewRenderingTests: XCTestCase {
         XCTAssertFalse(SearchView.isMacOSLandscapeLayout(forWidth: 900))
         XCTAssertTrue(SearchView.isMacOSLandscapeLayout(forWidth: 901))
         XCTAssertTrue(SearchView.isMacOSLandscapeLayout(forWidth: 1200))
+        XCTAssertTrue(
+            SearchView.isMacOSLandscapeLayout(forWidth: SilicIAApp.defaultMacOSWindowSize.width),
+            "Default macOS window width should trigger landscape mode on first launch"
+        )
 
         let container = try makeContainer()
         assertRenders(
@@ -149,9 +153,13 @@ final class ViewRenderingTests: XCTestCase {
         assertRenders(
             SearchView(chatService: ChatService())
                 .modelContainer(container),
-            size: NSSize(width: 1100, height: 840)
+            size: NSSize(
+                width: SilicIAApp.defaultMacOSWindowSize.width,
+                height: SilicIAApp.defaultMacOSWindowSize.height
+            )
         )
-        assertRenders(SearchResultPlaceholderCard(), size: NSSize(width: 340, height: 140))
+        assertRenders(SearchResultPlaceholderCard(isAnimating: false), size: NSSize(width: 340, height: 140))
+        assertRenders(SearchResultPlaceholderCard(isAnimating: true), size: NSSize(width: 340, height: 140))
         assertRenders(SummaryAnswerPlaceholder(), size: NSSize(width: 500, height: 100))
         assertRenders(
             SearchResultCard(
