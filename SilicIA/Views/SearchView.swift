@@ -23,11 +23,11 @@ import WebKit
 struct SearchView: View {
     private static let aiSummaryOverfetchResults = 3
     /// Maximum width for centered controls (search bar and example query buttons).
-    static let maxCenteredControlWidth: CGFloat = 900
+    static let maxCenteredControlWidth: CGFloat = 700
     #if os(macOS)
     /// Window width threshold (in points, ~18 cm on MacBook displays) above which Search Assist
     /// and its Reader View overlay switch to side-by-side landscape layout on macOS.
-    static let macOSLandscapeWidthThreshold: CGFloat = 900
+    static let macOSLandscapeWidthThreshold: CGFloat = 700
     /// Fixed width of the left sources pane in macOS landscape mode.
     static let macOSLandscapeSourcesPaneWidth: CGFloat = 340
 
@@ -408,7 +408,7 @@ struct SearchView: View {
 
                 TextField(L.t("search.placeholder", language: settings.language), text: $searchQuery, axis: .vertical)
                     .textFieldStyle(.plain)
-                    .font(.body)
+                    .scaledFont(.body)
                     .lineLimit(1...6)
                     .focused($isSearchFieldFocused)
                     .submitLabel(.search)
@@ -439,7 +439,7 @@ struct SearchView: View {
             if let errorMessage,
                !errorMessage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Text(errorMessage)
-                    .font(.caption)
+                    .scaledFont(.caption)
                     .foregroundColor(.red)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -448,7 +448,7 @@ struct SearchView: View {
             HStack(spacing: 8) {
                 Button(action: handleChatButtonTap) {
                     Label(chatButtonTitle, systemImage: "bubble.left.and.bubble.right")
-                        .font(.subheadline)
+                        .scaledFont(.subheadline)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
@@ -549,7 +549,7 @@ struct SearchView: View {
                                         Image(systemName: showingSummary ? "eye.slash" : "sparkles")
                                         Text(showingSummary ? L.t("search.summary.hide", language: settings.language) : L.t("search.summary.show", language: settings.language))
                                     }
-                                    .font(.subheadline)
+                                    .scaledFont(.subheadline)
                                     .fontWeight(.medium)
                                 }
                                 .buttonStyle(.bordered)
@@ -575,7 +575,7 @@ struct SearchView: View {
                                         Image(systemName: showingSummary ? "eye.slash" : "sparkles")
                                         Text(showingSummary ? L.t("search.summary.hide", language: settings.language) : L.t("search.summary.show", language: settings.language))
                                     }
-                                    .font(.subheadline)
+                                    .scaledFont(.subheadline)
                                     .fontWeight(.medium)
                                 }
                                 .buttonStyle(.bordered)
@@ -631,7 +631,7 @@ struct SearchView: View {
                 Image(systemName: "sparkles")
                     .foregroundColor(.accentColor)
                 Text(L.t("search.summary.aiSummary", language: settings.language))
-                    .font(.headline)
+                    .scaledFont(.headline)
                     .fontWeight(.semibold)
 
                 Spacer()
@@ -664,19 +664,19 @@ struct SearchView: View {
             if isEmptySearchState {
                 VStack(spacing: 16) {
                     Image(systemName: "sparkle.magnifyingglass")
-                        .font(.system(size: 42, weight: .regular))
+                        .scaledSystemFont(size: 42, weight: .regular)
                         .foregroundStyle(.tint)
                         .padding(.top, 8)
                         .accessibilityHidden(true)
 
                     VStack(spacing: 6) {
                         Text(L.t("search.welcome.title", language: settings.language))
-                            .font(.title2)
+                            .scaledFont(.title2)
                             .fontWeight(.semibold)
                             .multilineTextAlignment(.center)
 
                         Text(L.t("search.welcome.subtitle", language: settings.language))
-                            .font(.body)
+                            .scaledFont(.body)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
                     }
@@ -691,7 +691,7 @@ struct SearchView: View {
             } else {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(L.t("search.summary.webContextAnswer", language: settings.language))
-                        .font(.subheadline)
+                        .scaledFont(.subheadline)
                         .fontWeight(.semibold)
 
                     if searchService.isSearching {
@@ -710,7 +710,7 @@ struct SearchView: View {
                         if !aiService.citations.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                             Divider()
                             Text(L.t("search.summary.topSources", language: settings.language))
-                                .font(.subheadline)
+                                .scaledFont(.subheadline)
                                 .fontWeight(.semibold)
 
                              if let attributedCitations = try? AttributedString(
@@ -723,14 +723,14 @@ struct SearchView: View {
                                 citationLinksView(from: aiService.citations)
                                 #else
                                 Text(attributedCitations)
-                                    .font(.footnote)
+                                    .scaledFont(.footnote)
                                     .foregroundColor(.secondary)
                                     .tint(.accentColor)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                 #endif
                             } else {
                                 Text(aiService.citations)
-                                    .font(.footnote)
+                                    .scaledFont(.footnote)
                                     .foregroundColor(.secondary)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
@@ -749,7 +749,7 @@ struct SearchView: View {
                     HStack {
                         Spacer()
                         Text(L.t("search.summary.timeToFirst", language: settings.language, elapsed))
-                            .font(.caption2)
+                            .scaledFont(.caption2)
                             .foregroundColor(.secondary)
                     }
                 }
@@ -845,10 +845,10 @@ struct SearchView: View {
                     if let result = selectedWebPageSummaryResult {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(result.title)
-                                .font(.headline)
+                                .scaledFont(.headline)
                                 .lineLimit(1)
                             Text(result.url)
-                                .font(.caption)
+                                .scaledFont(.caption)
                                 .foregroundColor(.secondary)
                                 .lineLimit(1)
                         }
@@ -864,7 +864,7 @@ struct SearchView: View {
                             L.t("search.webPage.openPage", language: settings.language),
                             systemImage: "safari"
                         )
-                        .font(.subheadline)
+                        .scaledFont(.subheadline)
                         .fontWeight(.medium)
                     }
                     .buttonStyle(.borderedProminent)
@@ -873,7 +873,7 @@ struct SearchView: View {
                         dismissWebPageSummaryOverlay()
                     } label: {
                         Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 26, weight: .semibold))
+                            .scaledSystemFont(size: 26, weight: .semibold)
                             .symbolRenderingMode(.hierarchical)
                             .foregroundColor(.secondary)
                     }
@@ -933,7 +933,7 @@ struct SearchView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Label(L.t("search.webPage.readerSummary", language: settings.language), systemImage: "sparkles")
-                    .font(.subheadline)
+                    .scaledFont(.subheadline)
                     .fontWeight(.semibold)
                     .foregroundColor(.accentColor)
 
@@ -948,16 +948,16 @@ struct SearchView: View {
                 Group {
                     if isGeneratingWebPageSummary && webPageSummaryText.isEmpty {
                         Text(L.t("search.webPage.generatingSummary", language: settings.language))
-                            .font(.subheadline)
+                            .scaledFont(.subheadline)
                             .foregroundColor(.secondary)
                             .italic()
                     } else if let webPageSummaryError, webPageSummaryText.isEmpty {
                         Text(webPageSummaryError)
-                            .font(.subheadline)
+                            .scaledFont(.subheadline)
                             .foregroundColor(.red)
                     } else if !webPageSummaryText.isEmpty {
                         StreamingLaTeXText(text: webPageSummaryText, isStreaming: isGeneratingWebPageSummary)
-                            .font(.body)
+                            .scaledFont(.body)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -992,7 +992,7 @@ struct SearchView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else if let snippet = selectedWebPageSummaryResult?.snippet, !snippet.isEmpty {
             Text(snippet)
-                .font(.body)
+                .scaledFont(.body)
                 .foregroundColor(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -1113,7 +1113,7 @@ struct SearchView: View {
 
         if links.isEmpty {
             Text(text)
-                .font(.footnote)
+                .scaledFont(.footnote)
                 .foregroundColor(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else {
@@ -1123,7 +1123,7 @@ struct SearchView: View {
                         openURLInSafari(link.url)
                     }) {
                         Text("\(index + 1). \(displayURL(link.url))")
-                            .font(.footnote)
+                            .scaledFont(.footnote)
                             .foregroundColor(.accentColor)
                             .multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1209,12 +1209,12 @@ struct SearchView: View {
     private var emptyStateView: some View {
         VStack(spacing: 16) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 48))
+                .scaledSystemFont(size: 48)
                 .foregroundColor(.secondary)
             Text(L.t("search.results.empty.title", language: settings.language))
-                .font(.headline)
+                .scaledFont(.headline)
             Text(L.t("search.results.empty.subtitle", language: settings.language))
-                .font(.subheadline)
+                .scaledFont(.subheadline)
                 .foregroundColor(.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -1690,6 +1690,10 @@ struct SearchResultCard: View {
         set { isReaderViewAndSummaryEnabled = newValue }
     }
     var onRequestSummary: ((SearchResult) -> Void)? = nil
+    @Environment(\.appFontScale) private var appFontScale
+
+    private var badgeSize: CGFloat { max(26, (34 * appFontScale).rounded()) }
+    private var badgeTrailingReserve: CGFloat { badgeSize + 12 }
 
     #if canImport(UIKit)
     private func openURLInSafari(_ url: URL) {
@@ -1730,25 +1734,25 @@ struct SearchResultCard: View {
             // under the ring.
             Button(action: handleTitleTap) {
                 Text(result.title)
-                    .font(.headline)
+                    .scaledFont(.headline)
                     .foregroundColor(.accentColor)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .buttonStyle(.plain)
-            .padding(.trailing, 44)
+            .padding(.trailing, badgeTrailingReserve)
 
             // URL
             Text(formatURL(result.url))
-                .font(.caption)
+                .scaledFont(.caption)
                 .foregroundColor(.secondary)
                 .lineLimit(1)
                 .truncationMode(.middle)
-                .padding(.trailing, 44)
+                .padding(.trailing, badgeTrailingReserve)
 
             // Snippet (starts below the badge band; full width OK)
             Text(result.snippet)
-                .font(.body)
+                .scaledFont(.body)
                 .foregroundColor(.primary)
                 .lineLimit(5)
         }
@@ -1767,7 +1771,7 @@ struct SearchResultCard: View {
                     ProgressView()
                         .controlSize(.mini)
                 }
-                .frame(width: 34, height: 34)
+                .frame(width: badgeSize, height: badgeSize)
                 .padding(8)
                 .accessibilityLabel(L.t("search.results.scoring", language: accessibilityLanguage))
             }
@@ -1878,16 +1882,16 @@ struct FeatureRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: icon)
-                .font(.title2)
+                .scaledFont(.title2)
                 .foregroundColor(.accentColor)
                 .frame(width: 24)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(.subheadline)
+                    .scaledFont(.subheadline)
                     .fontWeight(.semibold)
                 Text(description)
-                    .font(.caption)
+                    .scaledFont(.caption)
                     .foregroundColor(.secondary)
             }
         }
@@ -1902,14 +1906,28 @@ struct ReaderHTMLWebView: View {
     let baseURL: URL?
     @Binding var contentHeight: CGFloat
     var onLinkClicked: ((URL) -> Void)? = nil
+    @Environment(\.appFontScale) private var appFontScale
 
     var body: some View {
         ReaderHTMLWebViewRepresentable(
             html: html,
             baseURL: baseURL,
+            fontScale: appFontScale,
             contentHeight: $contentHeight,
             onLinkClicked: onLinkClicked
         )
+    }
+
+    /// Injects or updates root `font-size` percentage styling in Reader HTML so articles follow `appFontScale`.
+    nonisolated static func applyingFontScale(_ scale: CGFloat, to html: String) -> String {
+        let percent = max(50, Int((scale * 100).rounded()))
+        let styleTag = "<style id=\"silicia-font-scale\">html { font-size: \(percent)% !important; } body { font-size: 1rem !important; }</style>"
+        if let headCloseRange = html.range(of: "</head>", options: .caseInsensitive) {
+            var modified = html
+            modified.insert(contentsOf: "\n" + styleTag + "\n", at: headCloseRange.lowerBound)
+            return modified
+        }
+        return styleTag + "\n" + html
     }
 }
 
@@ -1924,6 +1942,7 @@ private final class NonScrollingWKWebView: WKWebView {
 private struct ReaderHTMLWebViewRepresentable: NSViewRepresentable {
     let html: String
     let baseURL: URL?
+    let fontScale: CGFloat
     @Binding var contentHeight: CGFloat
     let onLinkClicked: ((URL) -> Void)?
 
@@ -1940,13 +1959,13 @@ private struct ReaderHTMLWebViewRepresentable: NSViewRepresentable {
         let webView = NonScrollingWKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = context.coordinator
         webView.setValue(false, forKey: "drawsBackground")
-        context.coordinator.loadIfNeeded(html: html, baseURL: baseURL, into: webView)
+        context.coordinator.loadIfNeeded(html: html, baseURL: baseURL, fontScale: fontScale, into: webView)
         return webView
     }
 
     func updateNSView(_ webView: WKWebView, context: Context) {
         context.coordinator.onLinkClicked = onLinkClicked
-        context.coordinator.loadIfNeeded(html: html, baseURL: baseURL, into: webView)
+        context.coordinator.loadIfNeeded(html: html, baseURL: baseURL, fontScale: fontScale, into: webView)
     }
 
     static func dismantleNSView(_ webView: WKWebView, coordinator: Coordinator) {
@@ -1958,18 +1977,35 @@ private struct ReaderHTMLWebViewRepresentable: NSViewRepresentable {
         var onLinkClicked: ((URL) -> Void)?
         private var lastLoadedHTML: String = ""
         private var lastLoadedBaseURL: URL? = nil
+        private var lastAppliedFontScale: CGFloat = 1.0
 
         init(contentHeight: Binding<CGFloat>, onLinkClicked: ((URL) -> Void)?) {
             self._contentHeight = contentHeight
             self.onLinkClicked = onLinkClicked
         }
 
-        func loadIfNeeded(html: String, baseURL: URL?, into webView: WKWebView) {
-            guard html != lastLoadedHTML || baseURL != lastLoadedBaseURL else { return }
-            lastLoadedHTML = html
-            lastLoadedBaseURL = baseURL
-            let htmlWithMathJax = WebScrapingService.injectMathJax(into: html)
-            webView.loadHTMLString(htmlWithMathJax, baseURL: baseURL)
+        func loadIfNeeded(html: String, baseURL: URL?, fontScale: CGFloat, into webView: WKWebView) {
+            if html != lastLoadedHTML || baseURL != lastLoadedBaseURL {
+                lastLoadedHTML = html
+                lastLoadedBaseURL = baseURL
+                lastAppliedFontScale = fontScale
+                let htmlWithMathJax = WebScrapingService.injectMathJax(into: html)
+                let scaledHTML = ReaderHTMLWebView.applyingFontScale(fontScale, to: htmlWithMathJax)
+                webView.loadHTMLString(scaledHTML, baseURL: baseURL)
+            } else if abs(fontScale - lastAppliedFontScale) > 0.001 {
+                lastAppliedFontScale = fontScale
+                let percent = max(50, Int((fontScale * 100).rounded()))
+                let js = """
+                (function() {
+                    document.documentElement.style.setProperty('font-size', '\(percent)%', 'important');
+                    var h = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+                    if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.heightChange) {
+                        window.webkit.messageHandlers.heightChange.postMessage(h);
+                    }
+                })();
+                """
+                webView.evaluateJavaScript(js, completionHandler: nil)
+            }
         }
 
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -2025,6 +2061,7 @@ private struct ReaderHTMLWebViewRepresentable: NSViewRepresentable {
 private struct ReaderHTMLWebViewRepresentable: UIViewRepresentable {
     let html: String
     let baseURL: URL?
+    let fontScale: CGFloat
     @Binding var contentHeight: CGFloat
     let onLinkClicked: ((URL) -> Void)?
 
@@ -2044,13 +2081,13 @@ private struct ReaderHTMLWebViewRepresentable: UIViewRepresentable {
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
         webView.scrollView.isScrollEnabled = false
-        context.coordinator.loadIfNeeded(html: html, baseURL: baseURL, into: webView)
+        context.coordinator.loadIfNeeded(html: html, baseURL: baseURL, fontScale: fontScale, into: webView)
         return webView
     }
 
     func updateUIView(_ webView: WKWebView, context: Context) {
         context.coordinator.onLinkClicked = onLinkClicked
-        context.coordinator.loadIfNeeded(html: html, baseURL: baseURL, into: webView)
+        context.coordinator.loadIfNeeded(html: html, baseURL: baseURL, fontScale: fontScale, into: webView)
     }
 
     static func dismantleUIView(_ webView: WKWebView, coordinator: Coordinator) {
@@ -2062,18 +2099,35 @@ private struct ReaderHTMLWebViewRepresentable: UIViewRepresentable {
         var onLinkClicked: ((URL) -> Void)?
         private var lastLoadedHTML: String = ""
         private var lastLoadedBaseURL: URL? = nil
+        private var lastAppliedFontScale: CGFloat = 1.0
 
         init(contentHeight: Binding<CGFloat>, onLinkClicked: ((URL) -> Void)?) {
             self._contentHeight = contentHeight
             self.onLinkClicked = onLinkClicked
         }
 
-        func loadIfNeeded(html: String, baseURL: URL?, into webView: WKWebView) {
-            guard html != lastLoadedHTML || baseURL != lastLoadedBaseURL else { return }
-            lastLoadedHTML = html
-            lastLoadedBaseURL = baseURL
-            let htmlWithMathJax = WebScrapingService.injectMathJax(into: html)
-            webView.loadHTMLString(htmlWithMathJax, baseURL: baseURL)
+        func loadIfNeeded(html: String, baseURL: URL?, fontScale: CGFloat, into webView: WKWebView) {
+            if html != lastLoadedHTML || baseURL != lastLoadedBaseURL {
+                lastLoadedHTML = html
+                lastLoadedBaseURL = baseURL
+                lastAppliedFontScale = fontScale
+                let htmlWithMathJax = WebScrapingService.injectMathJax(into: html)
+                let scaledHTML = ReaderHTMLWebView.applyingFontScale(fontScale, to: htmlWithMathJax)
+                webView.loadHTMLString(scaledHTML, baseURL: baseURL)
+            } else if abs(fontScale - lastAppliedFontScale) > 0.001 {
+                lastAppliedFontScale = fontScale
+                let percent = max(50, Int((fontScale * 100).rounded()))
+                let js = """
+                (function() {
+                    document.documentElement.style.setProperty('font-size', '\(percent)%', 'important');
+                    var h = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+                    if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.heightChange) {
+                        window.webkit.messageHandlers.heightChange.postMessage(h);
+                    }
+                })();
+                """
+                webView.evaluateJavaScript(js, completionHandler: nil)
+            }
         }
 
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {

@@ -18,10 +18,12 @@ struct MatchScoreBadge: View {
     /// Localisation language for the accessibility label. The visible
     /// text is just the percentage — no translation needed.
     var language: ModelLanguage = .english
+    @Environment(\.appFontScale) private var appFontScale
 
     private var clampedPercent: Double { min(100, max(0, percent)) }
     private var progress: Double { clampedPercent / 100 }
     private var displayPercent: Int { Int(clampedPercent.rounded()) }
+    private var badgeDimension: CGFloat { max(26, (34 * appFontScale).rounded()) }
 
     var body: some View {
         ZStack {
@@ -38,11 +40,11 @@ struct MatchScoreBadge: View {
                 .rotationEffect(.degrees(-90))       // start at 12 o'clock
                 .animation(.easeInOut(duration: 0.5), value: progress)
             Text("\(displayPercent)%")
-                .font(.system(size: 10, weight: .semibold, design: .rounded))
+                .scaledSystemFont(size: 10, weight: .semibold, design: .rounded)
                 .foregroundColor(.green)
                 .monospacedDigit()
         }
-        .frame(width: 34, height: 34)
+        .frame(width: badgeDimension, height: badgeDimension)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(String(
             format: L.t("search.result.matchScoreAccessibility", language: language),

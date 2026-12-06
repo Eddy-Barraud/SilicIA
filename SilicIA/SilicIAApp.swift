@@ -31,6 +31,7 @@ struct SilicIAApp: App {
     private static let sharedInboxDirectoryName = "IncomingSharedFiles"
     #if os(macOS)
     static let defaultMacOSWindowSize = CGSize(width: 1100, height: 900)
+    static let minimumMacOSWindowSize = CGSize(width: 400, height: 700)
     #endif
 
     @State private var sharedURLs: [String] = []
@@ -57,12 +58,7 @@ struct SilicIAApp: App {
             // isn't available, the chat/search surfaces surface an inline
             // notice and fall back to web search + ranked source cards
             // instead of a blocking screen.
-            ContentView(
-                sharedURLs: $sharedURLs,
-                sharedPDFs: $sharedPDFs,
-                sharedImages: $sharedImages,
-                pendingSearchQuery: $pendingSearchQuery
-            )
+            rootWindowContent
                 .environmentObject(purchaseManager)
                 .environmentObject(entitlements)
                 // Dormant: only fetch product metadata once the paywall
@@ -96,8 +92,33 @@ struct SilicIAApp: App {
                 width: Self.defaultMacOSWindowSize.width,
                 height: Self.defaultMacOSWindowSize.height
             )
+            .windowResizability(.contentMinSize)
         #endif
         .modelContainer(for: [Conversation.self, Message.self])
+    }
+
+    @ViewBuilder
+    private var rootWindowContent: some View {
+        let content = ContentView(
+            sharedURLs: $sharedURLs,
+            sharedPDFs: $sharedPDFs,
+            sharedImages: $sharedImages,
+            pendingSearchQuery: $pendingSearchQuery
+        )
+        #if os(macOS)
+        // Decouple macOS window minimum size from child minWidth hints so the
+        // window can always shrink down to 200x300 pt.
+        Color.clear
+            .frame(
+                minWidth: Self.minimumMacOSWindowSize.width,
+                minHeight: Self.minimumMacOSWindowSize.height
+            )
+            .overlay {
+                content
+            }
+        #else
+        content
+        #endif
     }
 
     /// Routes incoming shared URLs and files to chat context.

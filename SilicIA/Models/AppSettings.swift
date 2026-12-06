@@ -5,6 +5,7 @@
 //
 
 import Foundation
+import CoreGraphics
 import NaturalLanguage
 
 /// Supported output languages for generated model responses.
@@ -116,6 +117,27 @@ struct AppSettings: Codable, Equatable {
     var useWikipedia: Bool = true
     var wikipediaSource: WikipediaSource = .wikiFast
     var language: ModelLanguage = .systemPreferred()
+    var fontSizeAdjustmentPercent: Int = 0 {
+        didSet {
+            let clamped = min(
+                max(fontSizeAdjustmentPercent, Self.fontSizeAdjustmentPercentRange.lowerBound),
+                Self.fontSizeAdjustmentPercentRange.upperBound
+            )
+            if fontSizeAdjustmentPercent != clamped {
+                fontSizeAdjustmentPercent = clamped
+            }
+        }
+    }
+
+    /// Multiplier derived from `fontSizeAdjustmentPercent` (0.80 at -20% up to 1.50 at +50%).
+    var fontScaleFactor: CGFloat {
+        1.0 + CGFloat(fontSizeAdjustmentPercent) / 100.0
+    }
+
+    /// Human-readable signed percentage string for UI display (e.g. `-20%`, `0%`, `+50%`).
+    var formattedFontSizeAdjustment: String {
+        fontSizeAdjustmentPercent > 0 ? "+\(fontSizeAdjustmentPercent)%" : "\(fontSizeAdjustmentPercent)%"
+    }
 
     /// True when internet search runs in fast excerpts-only mode (0 full webpages downloaded/scraped).
     var isFastInternetSearchEnabled: Bool {
@@ -197,6 +219,7 @@ struct AppSettings: Codable, Equatable {
         case useWikipedia
         case wikipediaSource
         case language
+        case fontSizeAdjustmentPercent
     }
 
     private enum LegacyCodingKeys: String, CodingKey {
@@ -256,6 +279,8 @@ struct AppSettings: Codable, Equatable {
             ?? Self.defaultSettings.wikipediaSource
         language = try container.decodeIfPresent(ModelLanguage.self, forKey: .language)
             ?? Self.defaultSettings.language
+        fontSizeAdjustmentPercent = try container.decodeIfPresent(Int.self, forKey: .fontSizeAdjustmentPercent)
+            ?? Self.defaultSettings.fontSizeAdjustmentPercent
 
         if let storedContextTokens = try container.decodeIfPresent(Int.self, forKey: .maxContextTokens) {
             maxContextTokens = storedContextTokens
@@ -283,6 +308,7 @@ struct AppSettings: Codable, Equatable {
         try container.encode(useWikipedia, forKey: .useWikipedia)
         try container.encode(wikipediaSource, forKey: .wikipediaSource)
         try container.encode(language, forKey: .language)
+        try container.encode(fontSizeAdjustmentPercent, forKey: .fontSizeAdjustmentPercent)
     }
 
     /// Persists settings in UserDefaults for future launches.
@@ -310,6 +336,7 @@ struct AppSettings: Codable, Equatable {
     static let maxResponseTokensRange = 250...3500
     static let temperatureRange = 0.3...1.0
     static let maxContextTokensRange = 250...3500
+    static let fontSizeAdjustmentPercentRange = -20...50
 
     /// Re-allocates response and context tokens proportionately when the total token budget changes.
     mutating func setTotalTokensBudget(_ newTotal: Int) {
@@ -343,6 +370,10 @@ struct AppSettings: Codable, Equatable {
         copy.maxContextTokens = min(max(copy.maxContextTokens, Self.maxContextTokensRange.lowerBound), maxAllowedContext)
 
         copy.temperature = min(max(copy.temperature, Self.temperatureRange.lowerBound), Self.temperatureRange.upperBound)
+        copy.fontSizeAdjustmentPercent = min(
+            max(copy.fontSizeAdjustmentPercent, Self.fontSizeAdjustmentPercentRange.lowerBound),
+            Self.fontSizeAdjustmentPercentRange.upperBound
+        )
         if !FoundationModelAvailability.check().isAvailable {
             copy.isReaderViewAndSummaryEnabled = false
         }

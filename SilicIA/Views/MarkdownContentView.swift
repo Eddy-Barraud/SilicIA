@@ -247,6 +247,8 @@ enum MarkdownBlockParser {
 /// SwiftUI View rendering full Markdown documents with styled block formatting.
 struct MarkdownContentView: View {
     let markdown: String
+    @Environment(\.appFontScale) private var appFontScale
+    private var scaleID: Int { Int((appFontScale * 100).rounded()) }
 
     /// Converts MediaWiki math tags (`{\displaystyle ...}` and `{\textstyle ...}`)
     /// commonly returned by wiki_fast into standard, LaTeX-compatible math delimiters (`$` / `$$`).
@@ -273,17 +275,19 @@ struct MarkdownContentView: View {
     @ViewBuilder
     private func formattedInlineView(
         _ text: String,
-        font: Font = .body,
+        style: Font.TextStyle = .body,
         foregroundColor: Color = .primary
     ) -> some View {
+        let resolvedFont = AppFont.font(style, scale: appFontScale)
         if hasMathDelimiters(text) {
             LaTeX(text)
-                .font(font)
+                .font(resolvedFont)
                 .foregroundColor(foregroundColor)
                 .textSelection(.enabled)
+                .id(scaleID)
         } else {
             Text(attributedInline(text))
-                .font(font)
+                .font(resolvedFont)
                 .foregroundColor(foregroundColor)
                 .textSelection(.enabled)
         }
@@ -304,7 +308,7 @@ struct MarkdownContentView: View {
                         RoundedRectangle(cornerRadius: 2)
                             .fill(Color.accentColor.opacity(0.7))
                             .frame(width: 3)
-                        formattedInlineView(text, font: .body, foregroundColor: .secondary)
+                        formattedInlineView(text, style: .body, foregroundColor: .secondary)
                             .italic()
                     }
                     .padding(.vertical, 4)
@@ -318,14 +322,14 @@ struct MarkdownContentView: View {
                             HStack {
                                 Spacer()
                                 Text(lang.uppercased())
-                                    .font(.caption2)
+                                    .scaledFont(.caption2)
                                     .fontWeight(.bold)
                                     .foregroundColor(.secondary)
                             }
                         }
                         ScrollView(.horizontal, showsIndicators: true) {
                             Text(code)
-                                .font(.system(.body, design: .monospaced))
+                                .scaledFont(.body, design: .monospaced)
                                 .foregroundColor(.primary)
                                 .textSelection(.enabled)
                                 .padding(8)
@@ -345,7 +349,7 @@ struct MarkdownContentView: View {
                             // Headers
                             HStack(spacing: 16) {
                                 ForEach(Array(headers.enumerated()), id: \.offset) { _, header in
-                                    formattedInlineView(header, font: .subheadline, foregroundColor: .primary)
+                                    formattedInlineView(header, style: .subheadline, foregroundColor: .primary)
                                         .fontWeight(.bold)
                                         .frame(minWidth: 90, alignment: .leading)
                                 }
@@ -360,7 +364,7 @@ struct MarkdownContentView: View {
                             ForEach(Array(rows.enumerated()), id: \.offset) { rowIndex, row in
                                 HStack(spacing: 16) {
                                     ForEach(Array(row.enumerated()), id: \.offset) { _, cell in
-                                        formattedInlineView(cell, font: .footnote, foregroundColor: .primary)
+                                        formattedInlineView(cell, style: .footnote, foregroundColor: .primary)
                                             .frame(minWidth: 90, alignment: .leading)
                                     }
                                 }
@@ -385,10 +389,10 @@ struct MarkdownContentView: View {
                         ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                             HStack(alignment: .top, spacing: 8) {
                                 Text("•")
-                                    .font(.body)
+                                    .scaledFont(.body)
                                     .fontWeight(.bold)
                                     .foregroundColor(.accentColor)
-                                formattedInlineView(item, font: .body, foregroundColor: .primary)
+                                formattedInlineView(item, style: .body, foregroundColor: .primary)
                             }
                         }
                     }
@@ -399,10 +403,10 @@ struct MarkdownContentView: View {
                         ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                             HStack(alignment: .top, spacing: 8) {
                                 Text("\(index + 1).")
-                                    .font(.body)
+                                    .scaledFont(.body)
                                     .fontWeight(.semibold)
                                     .foregroundColor(.secondary)
-                                formattedInlineView(item, font: .body, foregroundColor: .primary)
+                                formattedInlineView(item, style: .body, foregroundColor: .primary)
                             }
                         }
                     }
@@ -413,7 +417,7 @@ struct MarkdownContentView: View {
                         .padding(.vertical, 6)
 
                 case .paragraph(let text):
-                    formattedInlineView(text, font: .body, foregroundColor: .primary)
+                    formattedInlineView(text, style: .body, foregroundColor: .primary)
                         .lineSpacing(4)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -425,24 +429,24 @@ struct MarkdownContentView: View {
     private func headingView(level: Int, text: String) -> some View {
         switch level {
         case 1:
-            formattedInlineView(text, font: .title, foregroundColor: .primary)
+            formattedInlineView(text, style: .title, foregroundColor: .primary)
                 .fontWeight(.bold)
                 .padding(.top, 8)
                 .padding(.bottom, 2)
         case 2:
-            formattedInlineView(text, font: .title2, foregroundColor: .primary)
+            formattedInlineView(text, style: .title2, foregroundColor: .primary)
                 .fontWeight(.semibold)
                 .padding(.top, 6)
                 .padding(.bottom, 1)
         case 3:
-            formattedInlineView(text, font: .title3, foregroundColor: .primary)
+            formattedInlineView(text, style: .title3, foregroundColor: .primary)
                 .fontWeight(.semibold)
                 .padding(.top, 4)
         case 4:
-            formattedInlineView(text, font: .headline, foregroundColor: .primary)
+            formattedInlineView(text, style: .headline, foregroundColor: .primary)
                 .fontWeight(.semibold)
         default:
-            formattedInlineView(text, font: .subheadline, foregroundColor: .secondary)
+            formattedInlineView(text, style: .subheadline, foregroundColor: .secondary)
                 .fontWeight(.medium)
         }
     }

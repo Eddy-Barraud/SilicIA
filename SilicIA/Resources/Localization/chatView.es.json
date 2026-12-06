@@ -31,5 +31,7 @@
   "chat.settings.wikiSource.online": "En línea",
   "chat.settings.wikiSource.wikiFast": "Wiki Fast",
   "chat.settings.modelLanguage": "Idioma del modelo",
+  "chat.settings.fontSize": "Tamaño de fuente",
+  "chat.settings.fontSizeReset": "Restablecer",
   "chat.settings.offlineMode": "Modo sin conexión: fuentes web desactivadas."
 }

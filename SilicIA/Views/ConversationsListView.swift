@@ -34,7 +34,7 @@ struct ConversationsListView: View {
                 .help(L.t("conversations.backHelp", language: language))
 
                 Text(L.t("conversations.title", language: language))
-                    .font(.headline)
+                    .scaledFont(.headline)
                     .fontWeight(.semibold)
                 Spacer()
 
@@ -62,13 +62,13 @@ struct ConversationsListView: View {
             if conversations.isEmpty {
                 VStack(spacing: 12) {
                     Image(systemName: "text.bubble")
-                        .font(.system(size: 40))
+                        .scaledSystemFont(size: 40)
                         .foregroundColor(.secondary)
                     Text(L.t("conversations.empty.title", language: language))
-                        .font(.body)
+                        .scaledFont(.body)
                         .foregroundColor(.secondary)
                     Text(L.t("conversations.empty.subtitle", language: language))
-                        .font(.caption)
+                        .scaledFont(.caption)
                         .foregroundColor(.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -111,29 +111,29 @@ struct ConversationsListView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 8) {
                         Text(conversation.title ?? L.t("conversations.untitled", language: language))
-                            .font(.body)
+                            .scaledFont(.body)
                             .fontWeight(.medium)
                             .lineLimit(1)
                             .foregroundColor(.primary)
                         Spacer()
                         Text(formatTimestamp(conversation.updatedAt))
-                            .font(.caption)
+                            .scaledFont(.caption)
                             .foregroundColor(.secondary)
                     }
 
                     if let lastMessage = conversation.messages.last {
                         Text(lastMessage.content)
-                            .font(.caption)
+                            .scaledFont(.caption)
                             .foregroundColor(.secondary)
                             .lineLimit(2)
                     }
 
                     HStack(spacing: 4) {
                         Image(systemName: "message.fill")
-                            .font(.caption2)
+                            .scaledFont(.caption2)
                             .foregroundColor(.secondary)
                         Text(L.t("conversations.messageCount", language: language, Int64(conversation.messages.count)))
-                            .font(.caption2)
+                            .scaledFont(.caption2)
                             .foregroundColor(.secondary)
                     }
                 }

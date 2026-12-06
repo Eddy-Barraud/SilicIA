@@ -137,7 +137,7 @@ struct ChatView: View {
 
                     if let errorMessage = chatService.errorMessage {
                         Text(errorMessage)
-                            .font(.caption)
+                            .scaledFont(.caption)
                             .foregroundColor(.red)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -285,7 +285,7 @@ struct ChatView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: 8) {
                             Text(message.role == .user ? L.t("common.you", language: settings.language) : L.t("common.assistant", language: settings.language))
-                                .font(.caption)
+                                .scaledFont(.caption)
                                 .foregroundColor(.secondary)
 
                             Spacer()
@@ -399,13 +399,13 @@ struct ChatView: View {
                             citationLinksView(from: citations)
                             #else
                             Text(attributedCitations)
-                                .font(.footnote)
+                                .scaledFont(.footnote)
                                 .foregroundColor(.secondary)
                                 .tint(.accentColor)
                             #endif
                         } else {
                             Text(citations)
-                                .font(.footnote)
+                                .scaledFont(.footnote)
                                 .foregroundColor(.secondary)
                         }
                     }
@@ -455,7 +455,7 @@ struct ChatView: View {
             TextField(L.t("chat.composer.placeholder", language: settings.language), text: $messageInput, axis: .vertical)
                 .lineLimit(1...5)
                 .textFieldStyle(.plain)
-                .font(.body)
+                .scaledFont(.body)
                 .focused($isInputFieldFocused)
                 .submitLabel(.send)
                 #if canImport(UIKit)
@@ -1185,7 +1185,7 @@ struct ChatView: View {
 
         if links.isEmpty {
             Text(text)
-                .font(.footnote)
+                .scaledFont(.footnote)
                 .foregroundColor(.secondary)
         } else {
             VStack(alignment: .leading, spacing: 4) {
@@ -1194,7 +1194,7 @@ struct ChatView: View {
                         openURLInSafari(link.url)
                     }) {
                         Text("\(index + 1). \(displayURL(link.url))")
-                            .font(.footnote)
+                            .scaledFont(.footnote)
                             .foregroundColor(.accentColor)
                             .multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, alignment: .leading)

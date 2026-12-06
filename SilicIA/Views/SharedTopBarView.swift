@@ -73,7 +73,7 @@ struct SharedTopBarView: View {
     private func headerIconButton(systemImage: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(.title2)
+                .scaledFont(.title2)
                 .foregroundStyle(.secondary)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())

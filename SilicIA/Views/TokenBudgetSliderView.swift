@@ -42,17 +42,17 @@ struct TokenBudgetSliderView: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Text(L.t("settings.tokenBudget.totalTitle", language: language))
-                        .font(.subheadline)
+                        .scaledFont(.subheadline)
                         .fontWeight(.semibold)
                     Spacer()
                     Text("\(settings.totalTokensBudget) tokens")
-                        .font(.subheadline)
+                        .scaledFont(.subheadline)
                         .fontWeight(.medium)
                         .foregroundColor(.secondary)
                 }
 
                 Text(L.t("settings.tokenBudget.speedNotice", language: language))
-                    .font(.caption2)
+                    .scaledFont(.caption2)
                     .foregroundColor(.secondary)
 
                 Picker("", selection: $settings.outputProfileKind) {
@@ -72,13 +72,13 @@ struct TokenBudgetSliderView: View {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L.t("settings.tokenBudget.context", language: language))
-                            .font(.caption)
+                            .scaledFont(.caption)
                             .foregroundColor(.secondary)
                         Text(L.t("settings.tokenBudget.tokens", language: language, Int64(settings.maxContextTokens)))
-                            .font(.subheadline)
+                            .scaledFont(.subheadline)
                             .fontWeight(.medium)
                         Text(L.t("settings.tokenBudget.approxWords", language: language, Int64(estimatedContextWords)))
-                            .font(.caption2)
+                            .scaledFont(.caption2)
                             .foregroundColor(.secondary)
                     }
 
@@ -87,7 +87,7 @@ struct TokenBudgetSliderView: View {
                     VStack(alignment: .trailing, spacing: 2) {
                         HStack(spacing: 4) {
                             Text(outputProfile.localizedName(for: language))
-                                .font(.system(size: 10, weight: .semibold))
+                                .scaledSystemFont(size: 10, weight: .semibold)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
                                 .background(profileBadgeColor.opacity(0.18))
@@ -95,15 +95,15 @@ struct TokenBudgetSliderView: View {
                                 .clipShape(Capsule())
 
                             Text(L.t("settings.tokenBudget.response", language: language))
-                                .font(.caption)
+                                .scaledFont(.caption)
                                 .foregroundColor(.secondary)
                         }
 
                         Text(L.t("settings.tokenBudget.tokens", language: language, Int64(settings.maxResponseTokens)))
-                            .font(.subheadline)
+                            .scaledFont(.subheadline)
                             .fontWeight(.medium)
                         Text(L.t("settings.tokenBudget.approxWords", language: language, Int64(estimatedOutputWords)))
-                            .font(.caption2)
+                            .scaledFont(.caption2)
                             .foregroundColor(.secondary)
                     }
                 }

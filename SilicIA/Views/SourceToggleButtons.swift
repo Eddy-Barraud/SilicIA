@@ -75,9 +75,9 @@ struct SourceToggleButtons: View {
             if isCompact {
                 VStack(spacing: 2) {
                     Image(systemName: source.systemImage)
-                        .font(.caption)
+                        .scaledFont(.caption)
                     Text(source.displayName)
-                        .font(.caption2)
+                        .scaledFont(.caption2)
                         .fontWeight(isSelected ? .semibold : .medium)
                         .lineLimit(1)
                 }
@@ -88,9 +88,9 @@ struct SourceToggleButtons: View {
             } else {
                 HStack(spacing: 6) {
                     Image(systemName: source.systemImage)
-                        .font(.subheadline)
+                        .scaledFont(.subheadline)
                     Text(source.displayName)
-                        .font(.subheadline)
+                        .scaledFont(.subheadline)
                         .fontWeight(isSelected ? .semibold : .medium)
                 }
                 .foregroundStyle(isSelected ? Color.white : Color.secondary)

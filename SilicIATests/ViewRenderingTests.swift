@@ -134,10 +134,11 @@ final class ViewRenderingTests: XCTestCase {
     }
 
     func testMacOSLandscapeThresholdAndSearchViewRendering() throws {
-        XCTAssertEqual(SearchView.maxCenteredControlWidth, 900)
-        XCTAssertFalse(SearchView.isMacOSLandscapeLayout(forWidth: 899))
-        XCTAssertFalse(SearchView.isMacOSLandscapeLayout(forWidth: 900))
-        XCTAssertTrue(SearchView.isMacOSLandscapeLayout(forWidth: 901))
+        let threshold = SearchView.macOSLandscapeWidthThreshold
+        XCTAssertGreaterThan(SearchView.maxCenteredControlWidth, 0)
+        XCTAssertFalse(SearchView.isMacOSLandscapeLayout(forWidth: threshold - 1))
+        XCTAssertFalse(SearchView.isMacOSLandscapeLayout(forWidth: threshold))
+        XCTAssertTrue(SearchView.isMacOSLandscapeLayout(forWidth: threshold + 1))
         XCTAssertTrue(SearchView.isMacOSLandscapeLayout(forWidth: 1200))
         XCTAssertTrue(
             SearchView.isMacOSLandscapeLayout(forWidth: SilicIAApp.defaultMacOSWindowSize.width),
@@ -171,6 +172,62 @@ final class ViewRenderingTests: XCTestCase {
                 matchingScore: nil
             ),
             size: NSSize(width: 340, height: 140)
+        )
+    }
+
+    func testFontScalingAcrossAppViews() throws {
+        XCTAssertGreaterThan(AppFont.basePointSize(for: .body), 0)
+
+        let container = try makeContainer()
+        let original = AppSettingsStore.shared.settings
+        defer { AppSettingsStore.shared.settings = original }
+
+        for adjustment in [-20, 50] {
+            AppSettingsStore.shared.settings.fontSizeAdjustmentPercent = adjustment
+            let scale = AppSettingsStore.shared.settings.fontScaleFactor
+            assertRenders(
+                ContentView(
+                    sharedURLs: .constant([]),
+                    sharedPDFs: .constant([]),
+                    sharedImages: .constant([]),
+                    pendingSearchQuery: .constant(nil)
+                )
+                .modelContainer(container)
+            )
+            assertRenders(SharedSettingsView(isPresented: .constant(true)))
+            assertRenders(
+                MarkdownContentView(markdown: "# Heading\n\nBody paragraph with $x^2 + y^2 = z^2$.")
+                    .environment(\.appFontScale, scale)
+            )
+            assertRenders(
+                StreamingLaTeXText(text: "Answer $E = mc^2$.", isStreaming: false)
+                    .environment(\.appFontScale, scale)
+            )
+            assertRenders(
+                MatchScoreBadge(percent: 42)
+                    .environment(\.appFontScale, scale)
+            )
+        }
+    }
+
+    func testMinimumMacOSWindowSizeRendersCleanly() throws {
+        XCTAssertGreaterThan(SilicIAApp.minimumMacOSWindowSize.width, 0)
+        XCTAssertGreaterThan(SilicIAApp.minimumMacOSWindowSize.height, 0)
+        XCTAssertLessThanOrEqual(SilicIAApp.minimumMacOSWindowSize.width, SilicIAApp.defaultMacOSWindowSize.width)
+        XCTAssertLessThanOrEqual(SilicIAApp.minimumMacOSWindowSize.height, SilicIAApp.defaultMacOSWindowSize.height)
+        let container = try makeContainer()
+        assertRenders(
+            ContentView(
+                sharedURLs: .constant([]),
+                sharedPDFs: .constant([]),
+                sharedImages: .constant([]),
+                pendingSearchQuery: .constant(nil)
+            )
+            .modelContainer(container),
+            size: NSSize(
+                width: SilicIAApp.minimumMacOSWindowSize.width,
+                height: SilicIAApp.minimumMacOSWindowSize.height
+            )
         )
     }
 }

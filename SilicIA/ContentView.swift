@@ -148,6 +148,8 @@ struct ContentView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .environment(\.appFontScale, settingsStore.settings.fontScaleFactor)
+        .font(AppFont.font(.body, scale: settingsStore.settings.fontScaleFactor))
         .onChange(of: sharedURLs) {
             if !sharedURLs.isEmpty {
                 selectedTab = .chat

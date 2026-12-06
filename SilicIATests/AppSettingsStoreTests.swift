@@ -140,5 +140,31 @@ final class AppSettingsStoreTests: XCTestCase {
         XCTAssertFalse(defaults.useDuckDuckGo)
         XCTAssertEqual(defaults.outputProfileKind, .standard)
         XCTAssertTrue(defaults.isReaderViewAndSummaryEnabled)
+        XCTAssertEqual(defaults.fontSizeAdjustmentPercent, 0)
+        XCTAssertEqual(defaults.fontScaleFactor, 1.0, accuracy: 0.0001)
+        XCTAssertEqual(defaults.formattedFontSizeAdjustment, "0%")
+
+        // Font size clamping & persistence (-20% to +50%)
+        var fontSettings = AppSettings()
+        fontSettings.fontSizeAdjustmentPercent = -40
+        XCTAssertEqual(fontSettings.fontSizeAdjustmentPercent, -20)
+        XCTAssertEqual(fontSettings.fontScaleFactor, 0.80, accuracy: 0.0001)
+        XCTAssertEqual(fontSettings.formattedFontSizeAdjustment, "-20%")
+
+        fontSettings.fontSizeAdjustmentPercent = 90
+        XCTAssertEqual(fontSettings.fontSizeAdjustmentPercent, 50)
+        XCTAssertEqual(fontSettings.fontScaleFactor, 1.50, accuracy: 0.0001)
+        XCTAssertEqual(fontSettings.formattedFontSizeAdjustment, "+50%")
+
+        AppSettingsStore.shared.settings.fontSizeAdjustmentPercent = 25
+        AppSettingsStore.shared.settings.save()
+        let reloadedFont = AppSettings.load()
+        XCTAssertEqual(reloadedFont.fontSizeAdjustmentPercent, 25)
+        XCTAssertEqual(reloadedFont.fontScaleFactor, 1.25, accuracy: 0.0001)
+
+        // Legacy JSON without fontSizeAdjustmentPercent defaults cleanly to 0
+        let legacyFontJSON = #"{"useWikipedia": true}"#.data(using: .utf8)!
+        let decodedLegacyFont = try JSONDecoder().decode(AppSettings.self, from: legacyFontJSON)
+        XCTAssertEqual(decodedLegacyFont.fontSizeAdjustmentPercent, 0)
     }
 }

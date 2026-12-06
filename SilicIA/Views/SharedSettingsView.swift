@@ -54,13 +54,15 @@ struct SharedSettingsView: View {
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .environment(\.appFontScale, settings.fontScaleFactor)
+        .font(AppFont.font(.body, scale: settings.fontScaleFactor))
     }
 
     private var settingsPanel: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack {
                 Text(L.t("common.settings", language: settings.language))
-                    .font(.headline)
+                    .scaledFont(.headline)
                     .fontWeight(.semibold)
                 Spacer()
             }
@@ -71,10 +73,10 @@ struct SharedSettingsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text(L.t("chat.settings.temperature", language: settings.language))
-                        .font(.subheadline)
+                        .scaledFont(.subheadline)
                     Spacer()
                     Text(String(format: "%.2f", settings.temperature))
-                        .font(.subheadline)
+                        .scaledFont(.subheadline)
                         .foregroundColor(.secondary)
                 }
                 Slider(value: $settingsStore.settings.temperature, in: AppSettings.temperatureRange, step: 0.05)
@@ -92,7 +94,7 @@ struct SharedSettingsView: View {
             if mode != .pdfTalkme {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(L.t("chat.settings.searchSources", language: settings.language))
-                        .font(.subheadline)
+                        .scaledFont(.subheadline)
                         .fontWeight(.semibold)
 
                     SourceToggleButtons(settingsStore: settingsStore, expandHorizontally: true)
@@ -102,7 +104,7 @@ struct SharedSettingsView: View {
                             Image(systemName: "wifi.slash")
                             Text(L.t("chat.settings.offlineMode", language: settings.language))
                         }
-                        .font(.caption)
+                        .scaledFont(.caption)
                         .foregroundStyle(.secondary)
                     }
 
@@ -110,11 +112,11 @@ struct SharedSettingsView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
                             Text(L.t("chat.settings.maxDDG", language: settings.language))
-                                .font(.caption)
+                                .scaledFont(.caption)
                                 .foregroundColor(.secondary)
                             Spacer()
                             Text("\(settings.maxDuckDuckGoResults)")
-                                .font(.caption)
+                                .scaledFont(.caption)
                                 .foregroundColor(.secondary)
                         }
                         Slider(
@@ -135,7 +137,7 @@ struct SharedSettingsView: View {
                                 Text(L.t("chat.settings.ddgFastMode", language: settings.language))
                                     .fontWeight(.medium)
                             }
-                            .font(.caption)
+                            .scaledFont(.caption)
                             .foregroundStyle(.orange)
                             .accessibilityElement(children: .combine)
                         }
@@ -147,7 +149,7 @@ struct SharedSettingsView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
                             Text(L.t("chat.settings.wikiSource", language: settings.language))
-                                .font(.caption)
+                                .scaledFont(.caption)
                                 .foregroundColor(.secondary)
                             Spacer()
                             Picker("", selection: $settingsStore.settings.wikipediaSource) {
@@ -163,11 +165,11 @@ struct SharedSettingsView: View {
 
                         HStack {
                             Text(L.t("chat.settings.maxWiki", language: settings.language))
-                                .font(.caption)
+                                .scaledFont(.caption)
                                 .foregroundColor(.secondary)
                             Spacer()
                             Text("\(settings.maxWikipediaResults)")
-                                .font(.caption)
+                                .scaledFont(.caption)
                                 .foregroundColor(.secondary)
                         }
                         Slider(
@@ -191,27 +193,62 @@ struct SharedSettingsView: View {
                     let isModelAvailable = FoundationModelAvailability.check().isAvailable
                     Toggle(isOn: $settingsStore.settings.isReaderViewAndSummaryEnabled) {
                         Text(L.t("search.settings.readerViewAndSummaryToggle", language: settings.language))
-                            .font(.subheadline)
+                            .scaledFont(.subheadline)
                     }
                     .disabled(!isModelAvailable)
                     .opacity(!isModelAvailable ? 0.5 : 1.0)
 
                     if !isModelAvailable {
                         Text(FoundationModelAvailability.appleIntelligenceRequiredNotice(language: settings.language))
-                            .font(.caption2)
+                            .scaledFont(.caption2)
                             .foregroundColor(.red)
                     }
                 }
+            }
+
+            // App-wide Font Size Adjustment (-20% to +50%)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text(L.t("chat.settings.fontSize", language: settings.language))
+                        .scaledFont(.subheadline)
+                    Spacer()
+                    if settings.fontSizeAdjustmentPercent != 0 {
+                        Button(L.t("chat.settings.fontSizeReset", language: settings.language)) {
+                            settingsStore.settings.fontSizeAdjustmentPercent = 0
+                        }
+                        .buttonStyle(.borderless)
+                        .scaledFont(.caption)
+                    }
+                    Text(settings.formattedFontSizeAdjustment)
+                        .scaledFont(.subheadline)
+                        .foregroundColor(.secondary)
+                        .monospacedDigit()
+                }
+                Slider(
+                    value: Binding(
+                        get: { Double(settingsStore.settings.fontSizeAdjustmentPercent) },
+                        set: {
+                            let snapped = Int(($0 / 5.0).rounded()) * 5
+                            let clamped = min(
+                                max(snapped, AppSettings.fontSizeAdjustmentPercentRange.lowerBound),
+                                AppSettings.fontSizeAdjustmentPercentRange.upperBound
+                            )
+                            settingsStore.settings.fontSizeAdjustmentPercent = clamped
+                        }
+                    ),
+                    in: Double(AppSettings.fontSizeAdjustmentPercentRange.lowerBound)...Double(AppSettings.fontSizeAdjustmentPercentRange.upperBound),
+                    step: 5
+                )
             }
 
             // Model Language
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text(L.t("chat.settings.modelLanguage", language: settings.language))
-                        .font(.subheadline)
+                        .scaledFont(.subheadline)
                     Spacer()
                     Text(settings.language.rawValue)
-                        .font(.subheadline)
+                        .scaledFont(.subheadline)
                         .foregroundColor(.secondary)
                 }
                 Picker("Language", selection: $settingsStore.settings.language) {

@@ -33,7 +33,9 @@ struct StreamingLaTeXText: View {
     let isStreaming: Bool
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.appFontScale) private var appFontScale
     private var foreground: Color { colorScheme == .dark ? .white : .black }
+    private var scaleID: Int { Int((appFontScale * 100).rounded()) }
 
     var body: some View {
         let blocks = LaTeXStreamSegmenter.paragraphBlocks(in: text)
@@ -49,19 +51,20 @@ struct StreamingLaTeXText: View {
             // each block's LaTeX view across renders (parsed once, stable
             // size). Index — not content — because a stalled model can emit
             // identical paragraphs, which would collide under `id: \.self`.
-            ForEach(Array(committed.enumerated()), id: \.offset) { _, block in
+            ForEach(Array(committed.enumerated()), id: \.offset) { index, block in
                 LaTeX(ModelOutputLaTeXSanitizer.finalizeSanitizedText(block))
-                    .font(.body)
+                    .font(AppFont.font(.body, scale: appFontScale))
                     .foregroundColor(foreground)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     #if DEBUG
                     .errorMode(.error)
                     #endif
+                    .id("\(index)-\(scaleID)")
             }
 
             if !pending.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Text(pending)
-                    .font(.body)
+                    .font(AppFont.font(.body, scale: appFontScale))
                     .foregroundColor(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }

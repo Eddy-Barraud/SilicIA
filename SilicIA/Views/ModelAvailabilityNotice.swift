@@ -32,12 +32,12 @@ struct ModelAvailabilityNotice: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
                 Image(systemName: iconName)
-                    .font(.title3)
+                    .scaledFont(.title3)
                     .foregroundStyle(.orange)
                     .accessibilityHidden(true)
 
                 Text(FoundationModelAvailability.title(for: reason, language: language))
-                    .font(.headline)
+                    .scaledFont(.headline)
                     .fontWeight(.semibold)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -45,7 +45,7 @@ struct ModelAvailabilityNotice: View {
             }
 
             Text(FoundationModelAvailability.message(for: reason, language: language))
-                .font(.subheadline)
+                .scaledFont(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -58,7 +58,7 @@ struct ModelAvailabilityNotice: View {
                         FoundationModelAvailability.settingsButtonLabel(language: language),
                         systemImage: "gearshape"
                     )
-                    .font(.subheadline)
+                    .scaledFont(.subheadline)
                     .fontWeight(.medium)
                 }
                 .buttonStyle(.borderedProminent)
